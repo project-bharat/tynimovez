@@ -67,6 +67,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import com.airbnb.lottie.compose.LottieAnimation
+import com.airbnb.lottie.compose.LottieCompositionSpec
+import com.airbnb.lottie.compose.animateLottieCompositionAsState
+import com.airbnb.lottie.compose.rememberLottieComposition
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -93,27 +97,17 @@ private fun BilanLaunchSplash() {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(if (dark) Color(0xFF31413A) else Color(0xFFF3EEE3)),
+            .background(if (dark) Color(0xFF3A3550) else Color(0xFFF4EFF3)),
         contentAlignment = Alignment.Center
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Image(
-                painter = painterResource(id = R.drawable.splash_logo),
-                contentDescription = "Bilan Counter logo",
-                modifier = Modifier.size(164.dp),
-                contentScale = ContentScale.Fit
-            )
-            Spacer(modifier = Modifier.height(18.dp))
-            Text(
-                text = "Bilan Counter",
-                color = if (dark) Color(0xFFF3EEE3) else Color(0xFF31413A),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-        }
+        Image(
+            painter = painterResource(
+                id = if (dark) R.drawable.bilan_splash_dark else R.drawable.bilan_splash_light
+            ),
+            contentDescription = "Bilan Pregnancy Tracker logo",
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
     }
 }
 
@@ -201,10 +195,10 @@ class CounterViewModel(private val repo: CounterRepository) : ViewModel() {
     }
 }
 
-private val Navy = Color(0xFF102E55)
-private val Gold = Color(0xFFE7A33C)
-private val Cream = Color(0xFFF5F0E6)
-private val SoftBlue = Color(0xFFDCE9F7)
+private val Navy = Color(0xFF3A3550)
+private val Gold = Color(0xFF8A82A6)
+private val Cream = Color(0xFFF4EFF3)
+private val SoftBlue = Color(0xFFDCD3E0)
 private val zone = ZoneId.systemDefault()
 private val dateFormat = DateTimeFormatter.ofPattern("dd MMM yyyy")
 
@@ -320,10 +314,10 @@ fun CounterApp(repo: CounterRepository) {
     val detectionFlow = remember(selected?.id, historyDate) { selected?.let { vm.detectionsForDay(it.id, historyDate.toString()) } ?: flowOf(emptyList()) }
     val detections by detectionFlow.collectAsStateWithLifecycle(emptyList())
     val dark = isSystemInDarkTheme()
-    val page = if (dark) Color(0xFF0B1420) else Cream
-    val ink = if (dark) Color(0xFFF2F5F8) else Navy
-    val tapSurface = if (dark) Color(0xFF263D52) else SoftBlue
-    val scheme = if (dark) darkColorScheme(primary = Color(0xFFB8D5F2), onPrimary = Color(0xFF102238), secondary = Color(0xFFE3BD73), onSecondary = Color(0xFF30230C), background = Color(0xFF0B1420), onBackground = Color(0xFFF2F5F8), surface = Color(0xFF172638), onSurface = Color(0xFFF2F5F8), surfaceVariant = Color(0xFF22384D), onSurfaceVariant = Color(0xFFC4D0DC), outline = Color(0xFF52677B))
+    val page = if (dark) Color(0xFF3A3550) else Cream
+    val ink = if (dark) Color(0xFFF4EFF3) else Navy
+    val tapSurface = if (dark) Color(0xFF585272) else SoftBlue
+    val scheme = if (dark) darkColorScheme(primary = Color(0xFFB7AFC9), onPrimary = Color(0xFF3A3550), secondary = Color(0xFFB7AFC9), onSecondary = Color(0xFF3A3550), background = page, onBackground = ink, surface = Color(0xFF585272), onSurface = ink, surfaceVariant = Color(0xFF585272), onSurfaceVariant = Color(0xFFDCD3E0), outline = Color(0xFF8A82A6))
                  else lightColorScheme(primary = Navy, secondary = Gold, background = page, surface = Color.White)
 
     MaterialTheme(colorScheme = scheme) {
@@ -384,7 +378,6 @@ fun CounterApp(repo: CounterRepository) {
 
                         NavigationDrawerItem(icon = { Icon(Icons.Default.Save, null) }, label = { Text(if (english) "Backup & export" else "बॅकअप व निर्यात") }, selected = backupScreen, onClick = { pregnancyScreen = false; backupScreen = true; remindersScreen = false; weekly = false; monthlyHistory = false; scope.launch { drawerState.close() } })
                         NavigationDrawerItem(icon = { Icon(Icons.Default.Download, null) }, label = { Text(if (english) "AI voice setup" else "AI आवाज सेटअप") }, selected = voiceModelsDialog, onClick = { voiceModelsDialog = true; scope.launch { drawerState.close() } })
-                        NavigationDrawerItem(icon = { Icon(Icons.Default.BarChart, null) }, label = { Text(if (english) "Weekly report" else "साप्ताहिक अहवाल") }, selected = weekly, onClick = { pregnancyScreen = false; weekly = true; remindersScreen = false; monthlyHistory = false; backupScreen = false; scope.launch { drawerState.close() } })
                         NavigationDrawerItem(icon = { Icon(Icons.Default.History, null) }, label = { Text(if (english) "History" else "इतिहास") }, selected = monthlyHistory, onClick = { pregnancyScreen = false; monthlyHistory = true; remindersScreen = false; weekly = false; backupScreen = false; scope.launch { drawerState.close() } })
                         NavigationDrawerItem(
                             icon = { Icon(Icons.Default.Language, null) },
@@ -414,24 +407,24 @@ fun CounterApp(repo: CounterRepository) {
             Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 12.dp)) {
                 Row(
                     Modifier.fillMaxWidth()
-                        .background(Color(0xFF31413A), RoundedCornerShape(22.dp))
                         .padding(horizontal = 10.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(onClick = { scope.launch { drawerState.open() } }) { Icon(Icons.Default.Menu, null, tint = Color(0xFFF3EEE3)) }
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
                         Image(
-                            painter = painterResource(id = R.drawable.bilan_header_logo_light),
-                            contentDescription = "Bilan",
+                            painter = painterResource(
+                                id = if (dark) R.drawable.bilan_header_logo_dark else R.drawable.bilan_header_logo_light
+                            ),
+                            contentDescription = "Bilan Pregnancy Tracker",
                             modifier = Modifier.width(94.dp).height(32.dp),
                             contentScale = ContentScale.Fit
                         )
                         Text(
-                            if (english) "Baby Movement Counter" else "बाळाची हालचाल",
-                            color = Color(0xFFF3EEE3),
+                            if (english) "Pregnancy tracker" else "गर्भावस्था ट्रॅकर",
+                            color = ink,
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Medium
                         )
@@ -442,7 +435,7 @@ fun CounterApp(repo: CounterRepository) {
                         remindersScreen = true; weekly = false; monthlyHistory = false
                         backupScreen = false
                     }) {
-                        Icon(Icons.Default.NotificationsActive, contentDescription = if (english) "Reminders" else "स्मरणपत्रे", tint = Color(0xFFF3EEE3))
+                        Icon(Icons.Default.NotificationsActive, contentDescription = if (english) "Reminders" else "स्मरणपत्रे", tint = ink)
                     }
                     IconButton(onClick = {
                         historyDate = LocalDate.now()
@@ -451,7 +444,10 @@ fun CounterApp(repo: CounterRepository) {
                         monthlyHistory = true; remindersScreen = false; weekly = false
                         backupScreen = false
                     }) {
-                        Icon(Icons.Default.History, contentDescription = if (english) "History" else "इतिहास", tint = Color(0xFFF3EEE3))
+                        Icon(Icons.Default.History, contentDescription = if (english) "History" else "इतिहास", tint = ink)
+                    }
+                    IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                        Icon(Icons.Default.Menu, contentDescription = if (english) "Menu" else "मेनू", tint = ink)
                     }
                 }
                 Spacer(Modifier.height(12.dp))
@@ -585,7 +581,11 @@ private fun BabyMovementScreen(
     val progress = (elapsed.toFloat() / sessionLimit).coerceIn(0f, 1f)
     val tapScale = remember { Animatable(1f) }
     val tapScope = rememberCoroutineScope()
-    var autoDetect by remember(activeSession?.id) { mutableStateOf(false) }
+    val inputGeneration by BabyVoiceService.voiceStarts.collectAsStateWithLifecycle()
+    var motionRequested by remember(activeSession?.id, inputGeneration) { mutableStateOf(false) }
+    val voiceState by BabyVoiceService.state.collectAsStateWithLifecycle()
+    val voiceActive = voiceState.active
+    val autoDetect = motionRequested && !voiceActive
     var autoStatus by remember(activeSession?.id) { mutableStateOf("") }
     var voiceListening by remember(activeSession?.id) { mutableStateOf(false) }
     var voicePanelVisible by remember(activeSession?.id) { mutableStateOf(false) }
@@ -594,19 +594,31 @@ private fun BabyMovementScreen(
     var voiceDetectedCount by remember(activeSession?.id) { mutableStateOf(0) }
     val pending = detections.count { it.status == "PENDING" }
     val added = detections.count { it.status == "CONFIRMED" }
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
+    Box(Modifier.fillMaxSize()) {
+        Image(
+            painter = painterResource(
+                id = if (isSystemInDarkTheme()) R.drawable.bg_movement_dark else R.drawable.bg_movement_light
+            ),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop,
+            alpha = 0.18f
+        )
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
         if (activeSession != null) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                    Text(if (english) "BABY MOVEMENTS" else "बाळाची हालचाल", color = ink.copy(alpha=.55f), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, maxLines = 1)
                     Text(periodLabel(activeSession.dayPeriod, english) + " · " + sessionTime(activeSession.startedAt),
                         color = ink, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 }
                 Button(
-                    onClick = { autoDetect = !autoDetect },
+                    onClick = {
+                        motionRequested = !motionRequested
+                        if (motionRequested && voiceActive) BabyVoiceService.stop(context)
+                    },
                     modifier = Modifier.height(40.dp),
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
                     shape = RoundedCornerShape(12.dp),
@@ -617,10 +629,11 @@ private fun BabyMovementScreen(
                 ) {
                     Icon(Icons.Default.DirectionsWalk, contentDescription = null, modifier = Modifier.size(17.dp))
                     Spacer(Modifier.width(5.dp))
-                    Text(if (autoDetect) (if (english) "Motion on" else "हालचाल सुरू") else (if (english) "Phone motion" else "फोन हालचाल"), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                    Text(if (autoDetect) (if (english) "Motion on" else "हालचाल सुरू") else (if (english) "Motion" else "हालचाल"), style = MaterialTheme.typography.labelSmall, maxLines = 1)
                 }
                 BabyVoiceCountControl(
                     autoStart = autoStartVoice,
+                    onStartRequested = { motionRequested = false },
                     onAutoStartConsumed = onAutoStartVoiceConsumed,
                     activeSessionId = activeSession.id,
                     english = english,
@@ -646,12 +659,11 @@ private fun BabyMovementScreen(
             Spacer(Modifier.height(6.dp))
             BabyMotionSensorEngine(
                 activeSessionId = activeSession.id, enabled = autoDetect,
-                onDetected = { timestamp, magnitude -> onAutoMovement(activeSession.id, timestamp, magnitude) },
+                onDetected = { timestamp, magnitude -> if (motionRequested && !BabyVoiceService.state.value.active) onAutoMovement(activeSession.id, timestamp, magnitude) },
                 onStatus = { autoStatus = it }
             )
             Spacer(Modifier.height(8.dp))
-            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                Column(Modifier.fillMaxWidth().padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(if (english) "MOVEMENTS" else "हालचाली", color = ink.copy(alpha=.55f), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -672,20 +684,53 @@ private fun BabyMovementScreen(
                             drawArc(Gold, -90f, 360f * progress, false, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 14.dp.toPx(), cap = StrokeCap.Round))
                         }
                         val tapInteraction = remember { MutableInteractionSource() }
+                        var kickAnimation by remember(activeSession.id) { mutableStateOf(false) }
+                        val kickComposition by rememberLottieComposition(
+                            LottieCompositionSpec.RawRes(
+                                if (isSystemInDarkTheme()) R.raw.bilan_womb_dark_kick else R.raw.bilan_womb_light_kick
+                            )
+                        )
+                        val idleComposition by rememberLottieComposition(
+                            LottieCompositionSpec.RawRes(
+                                if (isSystemInDarkTheme()) R.raw.bilan_womb_dark_idle else R.raw.bilan_womb_light_idle
+                            )
+                        )
+                        val kickProgress by animateLottieCompositionAsState(
+                            kickComposition,
+                            isPlaying = kickAnimation,
+                            restartOnPlay = true
+                        )
+                        LaunchedEffect(kickAnimation) {
+                            if (kickAnimation) {
+                                delay(1500)
+                                kickAnimation = false
+                            }
+                        }
                         Box(
                             Modifier.size(193.dp)
                                 .graphicsLayer(scaleX = tapScale.value, scaleY = tapScale.value)
-                                .background(Brush.linearGradient(if (activeSession.movementCount >= 10) listOf(Color(0xFFE2F5E8), Color(0xFFC6EBD2)) else listOf(Color(0xFFFFE6DD), Color(0xFFFFC9B9))), CircleShape)
+                                .background(if (activeSession.movementCount >= 10) Color(0xFFDCD3E0) else Color(0xFFF4EFF3), CircleShape)
                                 .clickable(interactionSource = tapInteraction, indication = null) {
                                     tapScope.launch { tapScale.animateTo(.92f, tween(90)); tapScale.animateTo(1f, tween(180)) }
+                                    kickAnimation = true
                                     onTap(activeSession.id)
                                 },
                             contentAlignment = Alignment.Center
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(Icons.Default.PregnantWoman, null, tint = Color(0xFFC65F68), modifier = Modifier.size(44.dp))
-                                Text("+1", color = Color(0xFF7F3546), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
-                                Text(if (english) "TAP TO COUNT" else "स्पर्श करून मोजा", color = Color(0xFF7F3546), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                                if (kickAnimation && kickComposition != null) {
+                                    LottieAnimation(
+                                        composition = kickComposition,
+                                        progress = { kickProgress },
+                                        modifier = Modifier.size(176.dp)
+                                    )
+                                } else {
+                                    LottieAnimation(
+                                        composition = idleComposition,
+                                        progress = { 0.35f },
+                                        modifier = Modifier.size(176.dp)
+                                    )
+                                }
                             }
                         }
                     }
@@ -704,7 +749,6 @@ private fun BabyMovementScreen(
                         }
                     }
                 }
-            }
         } else {
             Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -738,7 +782,7 @@ private fun BabyMovementScreen(
                 Column(Modifier.fillMaxWidth().padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Navy).padding(horizontal = 12.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(if (english) "PHONE MOTION" else "फोनची हालचाल", color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                        Text(if (english) "Motion" else "हालचाल", color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                         if (autoDetect) {
                             val ready = autoStatus.contains("Ready", true) || autoStatus.contains("तयार", true)
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -752,7 +796,7 @@ private fun BabyMovementScreen(
                             }
                         } else Text(if (english) "OFF" else "बंद", color = Color.White.copy(alpha = .8f), style = MaterialTheme.typography.labelSmall)
                     }
-                    Text(if (english) "This detects movement of your phone—not your baby. Phone movement can create false detections. Review and add only movements you actually felt." else "हा फोनची हालचाल ओळखतो, बाळाची नाही. फोन हलल्यामुळे चुकीच्या नोंदी होऊ शकतात. प्रत्यक्ष जाणवलेल्या हालचालीच जोडा.", modifier = Modifier.fillMaxWidth().padding(top = 8.dp), color = ink.copy(alpha = .75f), style = MaterialTheme.typography.bodySmall)
+                    Text(if (english) "Phone motion detected. Add only movements you felt." else "फोनची हालचाल नोंदली जाते. जाणवलेल्या हालचालीच जोडा.", modifier = Modifier.fillMaxWidth().padding(top = 8.dp), color = ink.copy(alpha = .75f), style = MaterialTheme.typography.bodySmall)
                     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(if (english) "Detected" else "ओळखले", color = ink.copy(alpha = .65f), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
@@ -849,7 +893,8 @@ private fun BabyMovementScreen(
                 }
             }
         }
-        Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(12.dp))
+        }
     }
 }
 

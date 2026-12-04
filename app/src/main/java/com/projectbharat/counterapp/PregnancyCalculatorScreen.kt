@@ -4,6 +4,7 @@ import android.app.DatePickerDialog
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +33,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -69,10 +74,7 @@ private fun DatingMethod.label(language: PregnancyLanguage): String = with(langu
 internal fun PregnancyCalculatorScreen(english: Boolean) {
     val context = LocalContext.current
     val prefs = remember(context) { context.getSharedPreferences("pregnancy_dates", Context.MODE_PRIVATE) }
-    var language by remember {
-        mutableStateOf(PregnancyLanguage.entries.firstOrNull { it.name == prefs.getString("language", null) }
-            ?: if (english) PregnancyLanguage.ENGLISH else PregnancyLanguage.MARATHI)
-    }
+    val language = if (english) PregnancyLanguage.ENGLISH else PregnancyLanguage.MARATHI
     var method by remember {
         mutableStateOf(DatingMethod.entries.firstOrNull { it.name == prefs.getString("method", null) } ?: DatingMethod.LMP)
     }
@@ -82,7 +84,6 @@ internal fun PregnancyCalculatorScreen(english: Boolean) {
     var cycle by remember { mutableStateOf(prefs.getString("cycle", "28").orEmpty()) }
     var today by remember { mutableStateOf(LocalDate.now()) }
     var showMethods by remember { mutableStateOf(false) }
-    var showLanguages by remember { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) {
         today = LocalDate.now()
@@ -95,26 +96,18 @@ internal fun PregnancyCalculatorScreen(english: Boolean) {
 
     val valid = timeline?.takeIf { it.daysElapsed >= 0 }
     with(language) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(text("Pregnancy timeline", "गर्भावस्था की समयरेखा", "गर्भावस्थेची कालरेषा"),
-                    style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f))
-                Box {
-                    TextButton(onClick = { showLanguages = true }) { Text(language.label) }
-                    DropdownMenu(expanded = showLanguages, onDismissRequest = { showLanguages = false }) {
-                        PregnancyLanguage.entries.forEach { option ->
-                            DropdownMenuItem(text = { Text(option.label) }, onClick = {
-                                language = option
-                                prefs.edit().putString("language", option.name).apply()
-                                showLanguages = false
-                            })
-                        }
-                    }
-                }
-            }
-
+        Box(Modifier.fillMaxSize()) {
+            Image(
+                painter = painterResource(
+                    id = if (isSystemInDarkTheme()) R.drawable.bg_growth_dark else R.drawable.bg_growth_light
+                ),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+                alpha = 0.16f
+            )
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (valid != null) {
                 PregnancySummary(valid, language, format) { milestone ->
                     val share = Intent(Intent.ACTION_SEND).setType("text/plain")
@@ -187,6 +180,7 @@ internal fun PregnancyCalculatorScreen(english: Boolean) {
                         color = MaterialTheme.colorScheme.error)
                 }
             }
+            }
         }
     }
 }
@@ -210,7 +204,7 @@ private fun PregnancySummary(
     val accent = Color(0xFFEBC586)
     Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = Color(0xFF304238),
         contentColor = cream) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF203830), Color(0xFF476052)))).padding(20.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Text(stage, color = accent, style = MaterialTheme.typography.labelLarge)
             Text(gestation, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
             Text(month, style = MaterialTheme.typography.bodyMedium)
@@ -228,17 +222,17 @@ private fun PregnancySummary(
     val remaining = timeline.daysToDueDate
     val until37 = timeline.daysToWeek37
     Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.secondaryContainer))).padding(18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(text("Estimated due date", "अनुमानित प्रसव तारीख", "अंदाजित प्रसूती तारीख"),
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(timeline.dueDate.format(format), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-            Text(when {
-                remaining > 0 -> text("$remaining days until due date", "प्रसव तारीख तक $remaining दिन", "प्रसूती तारखेपर्यंत $remaining दिवस")
-                remaining == 0L -> text("Due date today", "प्रसव की अनुमानित तारीख आज है", "अंदाजित प्रसूती तारीख आज आहे")
-                else -> text("${-remaining} days past due date", "प्रसव तारीख से ${-remaining} दिन आगे", "प्रसूती तारखेनंतर ${-remaining} दिवस")
-            }, style = MaterialTheme.typography.bodyMedium)
-            if (until37 > 0) Text(text("$until37 days until 37 weeks", "37 सप्ताह तक $until37 दिन",
-                "३७ आठवड्यांपर्यंत $until37 दिवस"), style = MaterialTheme.typography.bodySmall)
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TimelineMetric(kotlin.math.abs(remaining), if (remaining < 0)
+                    text("Days past due date", "प्रसव तारीख के बाद दिन", "प्रसूती तारखेनंतरचे दिवस")
+                else text("Days until due date", "प्रसव तारीख तक दिन", "प्रसूती तारखेपर्यंत दिवस"), Modifier.weight(1f))
+                if (until37 > 0) TimelineMetric(until37,
+                    text("Days to 37 weeks", "37 सप्ताह तक दिन", "३७ आठवड्यांपर्यंत दिवस"), Modifier.weight(1f))
+            }
             TextButton(onClick = { onShare("$gestation\n$month\n$stage") }) {
                 Text(text("Share milestone", "पड़ाव साझा करें", "टप्पा शेअर करा"))
             }
@@ -248,4 +242,15 @@ private fun PregnancySummary(
         "कैलेंडर महीने अनुमानित हैं। अपनी मातृत्व देखभाल टीम की पुष्टि की हुई तारीख मानें।",
         "कॅलेंडरमधील महिने अंदाजे आहेत. प्रसूती-सेवा पथकाने निश्चित केलेली तारीख वापरा."),
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+private fun TimelineMetric(value: Long, label: String, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Column(modifier.background(Brush.linearGradient(listOf(colors.surface, colors.surfaceVariant)),
+        RoundedCornerShape(14.dp)).padding(12.dp)) {
+        Text(value.toString(), style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold, color = colors.onSurface)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+    }
 }
