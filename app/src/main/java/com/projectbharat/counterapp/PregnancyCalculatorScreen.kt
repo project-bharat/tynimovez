@@ -4,47 +4,56 @@ import android.app.DatePickerDialog
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.projectbharat.counterapp.ui.components.ScreenScaffoldHeader
+import com.projectbharat.counterapp.ui.components.SunoCard
+import com.projectbharat.counterapp.ui.components.SunoGhostPillButton
+import com.projectbharat.counterapp.ui.components.SunoPillButton
+import com.projectbharat.counterapp.ui.components.SunoSecondaryPillButton
+import com.projectbharat.counterapp.ui.components.SunoStatusBadge
+import com.projectbharat.counterapp.ui.theme.BilanTheme
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -73,6 +82,7 @@ private fun DatingMethod.label(language: PregnancyLanguage): String = with(langu
 @Composable
 internal fun PregnancyCalculatorScreen(english: Boolean) {
     val context = LocalContext.current
+    val palette = BilanTheme.palette
     val prefs = remember(context) { context.getSharedPreferences("pregnancy_dates", Context.MODE_PRIVATE) }
     val language = if (english) PregnancyLanguage.ENGLISH else PregnancyLanguage.MARATHI
     var method by remember {
@@ -93,21 +103,25 @@ internal fun PregnancyCalculatorScreen(english: Boolean) {
     val format = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.forLanguageTag(language.tag))
     val cycleLength = if (method == DatingMethod.LMP) cycle.toIntOrNull()?.takeIf { it in 15..60 } else 28
     val timeline = inputDate?.let { date -> cycleLength?.let { PregnancyDates(method.dueDate(date, it), today) } }
-
     val valid = timeline?.takeIf { it.daysElapsed >= 0 }
+
     with(language) {
-        Box(Modifier.fillMaxSize()) {
-            Image(
-                painter = painterResource(
-                    id = if (isSystemInDarkTheme()) R.drawable.bg_growth_dark else R.drawable.bg_growth_light
-                ),
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop,
-                alpha = 0.16f
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 108.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            ScreenScaffoldHeader(
+                title = text("Timeline", "कालरेखा", "कालरेषा"),
+                subtitle = text(
+                    "Weeks, trimesters, and due-date countdown",
+                    "सप्ताह, तिमाही और प्रसव तारीख",
+                    "आठवडे, तिमाही आणि प्रसूतीची तारीख"
+                )
             )
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+
             if (valid != null) {
                 PregnancySummary(valid, language, format) { milestone ->
                     val share = Intent(Intent.ACTION_SEND).setType("text/plain")
@@ -116,39 +130,75 @@ internal fun PregnancyCalculatorScreen(english: Boolean) {
                 }
             }
 
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (valid != null) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(text("Pregnancy dates", "गर्भावस्था की तारीखें", "गर्भावस्थेच्या तारखा"),
-                                    style = MaterialTheme.typography.titleMedium)
-                                Text(method.label(language),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            TextButton(onClick = { editing = !editing }) {
-                                Text(if (editing) text("Done", "हो गया", "पूर्ण") else text("Edit", "बदलें", "बदला"))
-                            }
+            SunoCard(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                contentPadding = PaddingValues(20.dp)
+            ) {
+                if (valid != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text("Pregnancy dates", "गर्भावस्था की तारीखें", "गर्भावस्थेच्या तारखा"),
+                                color = palette.ink,
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            Text(
+                                method.label(language),
+                                color = palette.inkMuted,
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.padding(top = 2.dp)
+                            )
+                        }
+                        TextButton(onClick = { editing = !editing }) {
+                            Text(
+                                if (editing) text("Done", "हो गया", "पूर्ण") else text("Edit", "बदलें", "बदला"),
+                                color = palette.auraPink
+                            )
                         }
                     }
-                    if (editing || valid == null) {
-                        if (valid == null) Text(
-                            text("Pregnancy dates", "गर्भावस्था की तारीखें", "गर्भावस्थेच्या तारखा"),
-                            style = MaterialTheme.typography.titleMedium)
-                        Box {
-                            OutlinedButton(onClick = { showMethods = true }, modifier = Modifier.fillMaxWidth()) { Text(method.label(language)) }
-                            DropdownMenu(expanded = showMethods, onDismissRequest = { showMethods = false }) {
-                                DatingMethod.entries.forEach { option ->
-                                    DropdownMenuItem(text = { Text(option.label(language)) }, onClick = {
+                }
+                if (editing || valid == null) {
+                    if (valid == null) {
+                        Text(
+                            text("Set up your pregnancy dates", "गर्भावस्था की तारीखें सेट करें", "गर्भावस्थेच्या तारखा निवडा"),
+                            color = palette.ink,
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text("All calculations stay privately on your phone.", "सारी गणना आपके फोन पर सुरक्षित रहती है।", "सर्व गणना फक्त तुमच्या फोनवर सुरक्षित राहते."),
+                            color = palette.inkMuted,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Box {
+                        SunoSecondaryPillButton(
+                            text = method.label(language),
+                            icon = Icons.Default.ExpandMore,
+                            onClick = { showMethods = true },
+                            modifier = Modifier.fillMaxWidth(),
+                            height = 46.dp
+                        )
+                        DropdownMenu(expanded = showMethods, onDismissRequest = { showMethods = false }) {
+                            DatingMethod.entries.forEach { option ->
+                                DropdownMenuItem(
+                                    text = { Text(option.label(language)) },
+                                    onClick = {
                                         method = option
                                         prefs.edit().putString("method", option.name).apply()
                                         showMethods = false
-                                    })
-                                }
+                                    }
+                                )
                             }
                         }
-                        Button(onClick = {
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    SunoPillButton(
+                        text = inputDate?.format(format) ?: text("Choose date", "तारीख चुनें", "तारीख निवडा"),
+                        icon = Icons.Default.CalendarToday,
+                        onClick = {
                             val initial = inputDate ?: today
                             DatePickerDialog(context, { _, year, month, day ->
                                 val date = LocalDate.of(year, month + 1, day)
@@ -157,29 +207,43 @@ internal fun PregnancyCalculatorScreen(english: Boolean) {
                             }, initial.year, initial.monthValue - 1, initial.dayOfMonth).apply {
                                 if (method != DatingMethod.DUE_DATE) datePicker.maxDate = System.currentTimeMillis()
                             }.show()
-                        }, modifier = Modifier.fillMaxWidth()) { Text(inputDate?.format(format) ?: text("Choose date", "तारीख चुनें", "तारीख निवडा")) }
-                        if (method == DatingMethod.LMP) {
-                            OutlinedTextField(value = cycle, onValueChange = { value ->
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        height = 48.dp
+                    )
+                    if (method == DatingMethod.LMP) {
+                        Spacer(Modifier.height(12.dp))
+                        OutlinedTextField(
+                            value = cycle,
+                            onValueChange = { value ->
                                 if (value.length <= 2 && value.all { it in '0'..'9' }) {
                                     cycle = value
                                     prefs.edit().putString("cycle", value).apply()
                                 }
-                            }, label = { Text(text("Cycle length (days)", "मासिक चक्र (दिन)", "पाळीचे चक्र (दिवस)")) },
-                                isError = cycleLength == null,
-                                supportingText = {
-                                    if (cycleLength == null) Text(text("Enter 15–60 days.", "15–60 दिन दर्ज करें।", "१५–६० दिवस प्रविष्ट करा."))
-                                },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                singleLine = true, modifier = Modifier.fillMaxWidth())
-                        }
+                            },
+                            label = { Text(text("Cycle length (days)", "मासिक चक्र (दिन)", "पाळीचे चक्र (दिवस)")) },
+                            isError = cycleLength == null,
+                            supportingText = {
+                                if (cycleLength == null) Text(text("Enter 15–60 days.", "15–60 दिन दर्ज करें।", "१५–६० दिवस प्रविष्ट करा."))
+                            },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
-                    if (timeline != null && valid == null) Text(text(
-                        "Check the date. The estimated pregnancy start is in the future.",
-                        "तारीख जाँचें। गर्भावस्था की अनुमानित शुरुआत भविष्य में है।",
-                        "तारीख तपासा. गर्भावस्थेची अंदाजित सुरुवात भविष्यात आहे."),
-                        color = MaterialTheme.colorScheme.error)
                 }
-            }
+                if (timeline != null && valid == null) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text(
+                            "Check the date. The estimated pregnancy start is in the future.",
+                            "तारीख जाँचें। गर्भावस्था की अनुमानित शुरुआत भविष्य में है।",
+                            "तारीख तपासा. गर्भावस्थेची अंदाजित सुरुवात भविष्यात आहे."
+                        ),
+                        color = palette.danger,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
             }
         }
     }
@@ -192,65 +256,158 @@ private fun PregnancySummary(
     format: DateTimeFormatter,
     onShare: (String) -> Unit
 ) = with(language) {
+    val palette = BilanTheme.palette
     val weeks = timeline.weeks
     val days = timeline.extraDays
     val gestation = text("$weeks weeks, $days days", "$weeks सप्ताह, $days दिन", "$weeks आठवडे, $days दिवस")
     val completed = timeline.completedMonths
     val running = timeline.runningMonth
-    val month = text("Month $running running · $completed completed",
-        "महीना $running चल रहा है · $completed पूरे", "महिना $running चालू · $completed पूर्ण")
-    val stage = text("Trimester ${timeline.trimester}", "तिमाही ${timeline.trimester}", "तिमाही ${timeline.trimester}")
-    val cream = Color(0xFFF7F2E7)
-    val accent = Color(0xFFEBC586)
-    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = Color(0xFF304238),
-        contentColor = cream) {
-        Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF203830), Color(0xFF476052)))).padding(20.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            Text(stage, color = accent, style = MaterialTheme.typography.labelLarge)
-            Text(gestation, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
-            Text(month, style = MaterialTheme.typography.bodyMedium)
-            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+    val month = text(
+        "Month $running running · $completed completed",
+        "महीना $running चल रहा है · $completed पूरे",
+        "महिना $running चालू · $completed पूर्ण"
+    )
+    val stage = text("TRIMESTER ${timeline.trimester}", "तिमाही ${timeline.trimester}", "तिमाही ${timeline.trimester}")
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .background(
+                Brush.linearGradient(
+                    if (palette.isDark) listOf(Color(0xFF281922), Color(0xFF1A161D), Color(0xFF241B16))
+                    else listOf(Color(0xFFFFF1F4), Color(0xFFFCF6EE))
+                )
+            )
+            .border(1.dp, palette.auraPink.copy(alpha = 0.35f), RoundedCornerShape(28.dp))
+            .padding(22.dp)
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SunoStatusBadge(
+                text = stage,
+                color = palette.auraPink,
+                backgroundColor = palette.pinkWash
+            )
+            Text(
+                gestation,
+                color = palette.ink,
+                style = MaterialTheme.typography.displaySmall
+            )
+            Text(
+                month,
+                color = palette.inkSoft,
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Spacer(Modifier.height(4.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 val segments = listOf(0L to 98L, 98L to 98L, 196L to 84L)
-                segments.forEach { (start, length) ->
+                segments.forEachIndexed { idx, (start, length) ->
                     val fill = ((timeline.daysElapsed - start) / length.toFloat()).coerceIn(0f, 1f)
-                    Box(Modifier.weight(length.toFloat()).height(6.dp).background(cream.copy(alpha = .25f), RoundedCornerShape(4.dp))) {
-                        if (fill > 0f) Box(Modifier.fillMaxWidth(fill).height(6.dp).background(accent, RoundedCornerShape(4.dp)))
+                    Column(Modifier.weight(length.toFloat()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(CircleShape)
+                                .background(palette.ink.copy(alpha = 0.14f))
+                        ) {
+                            if (fill > 0f) {
+                                Box(
+                                    Modifier
+                                        .fillMaxWidth(fill)
+                                        .height(6.dp)
+                                        .clip(CircleShape)
+                                        .background(palette.auraBrush)
+                                )
+                            }
+                        }
+                        Text(
+                            "T${idx + 1}",
+                            color = if (fill > 0f) palette.inkSoft else palette.inkDim,
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp)
+                        )
                     }
                 }
             }
         }
     }
+
     val remaining = timeline.daysToDueDate
     val until37 = timeline.daysToWeek37
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.secondaryContainer))).padding(18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(text("Estimated due date", "अनुमानित प्रसव तारीख", "अंदाजित प्रसूती तारीख"),
-                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(timeline.dueDate.format(format), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-            Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TimelineMetric(kotlin.math.abs(remaining), if (remaining < 0)
-                    text("Days past due date", "प्रसव तारीख के बाद दिन", "प्रसूती तारखेनंतरचे दिवस")
-                else text("Days until due date", "प्रसव तारीख तक दिन", "प्रसूती तारखेपर्यंत दिवस"), Modifier.weight(1f))
-                if (until37 > 0) TimelineMetric(until37,
-                    text("Days to 37 weeks", "37 सप्ताह तक दिन", "३७ आठवड्यांपर्यंत दिवस"), Modifier.weight(1f))
-            }
-            TextButton(onClick = { onShare("$gestation\n$month\n$stage") }) {
-                Text(text("Share milestone", "पड़ाव साझा करें", "टप्पा शेअर करा"))
+    SunoCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        contentPadding = PaddingValues(20.dp)
+    ) {
+        Text(
+            text("ESTIMATED DUE DATE", "अनुमानित प्रसव तारीख", "अंदाजित प्रसूती तारीख"),
+            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.0.sp),
+            color = palette.inkMuted
+        )
+        Text(
+            timeline.dueDate.format(format),
+            style = MaterialTheme.typography.headlineMedium,
+            color = palette.ink,
+            modifier = Modifier.padding(top = 4.dp)
+        )
+        Spacer(Modifier.height(14.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            TimelineMetric(
+                value = kotlin.math.abs(remaining),
+                label = if (remaining < 0) text("Days past due", "प्रसव तारीख के बाद", "प्रसूती तारखेनंतर")
+                else text("Days until due", "प्रसव तक दिन", "प्रसूतीपर्यंत दिवस"),
+                modifier = Modifier.weight(1f)
+            )
+            if (until37 > 0) {
+                TimelineMetric(
+                    value = until37,
+                    label = text("Days to 37 weeks", "37 सप्ताह तक दिन", "३७ आठवड्यांपर्यंत"),
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
+        Spacer(Modifier.height(14.dp))
+        SunoGhostPillButton(
+            text = text("Share milestone", "पड़ाव साझा करें", "टप्पा शेअर करा"),
+            icon = Icons.Default.Share,
+            onClick = { onShare("Bilan · $gestation\n$month\n$stage") },
+            modifier = Modifier.fillMaxWidth(),
+            height = 42.dp
+        )
     }
-    Text(text("Calendar months are approximate. Use the due date confirmed by your maternity care team.",
-        "कैलेंडर महीने अनुमानित हैं। अपनी मातृत्व देखभाल टीम की पुष्टि की हुई तारीख मानें।",
-        "कॅलेंडरमधील महिने अंदाजे आहेत. प्रसूती-सेवा पथकाने निश्चित केलेली तारीख वापरा."),
-        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+    Text(
+        text(
+            "Calendar months are approximate. Use the due date confirmed by your maternity care team.",
+            "कैलेंडर महीने अनुमानित हैं। अपनी मातृत्व देखभाल टीम की पुष्टि की हुई तारीख मानें।",
+            "कॅलेंडरमधील महिने अंदाजे आहेत. प्रसूती-सेवा पथकाने निश्चित केलेली तारीख वापरा."
+        ),
+        style = MaterialTheme.typography.bodySmall,
+        color = palette.inkDim,
+        modifier = Modifier.padding(horizontal = 4.dp)
+    )
 }
 
 @Composable
 private fun TimelineMetric(value: Long, label: String, modifier: Modifier) {
-    val colors = MaterialTheme.colorScheme
-    Column(modifier.background(Brush.linearGradient(listOf(colors.surface, colors.surfaceVariant)),
-        RoundedCornerShape(14.dp)).padding(12.dp)) {
-        Text(value.toString(), style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold, color = colors.onSurface)
-        Text(label, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+    val palette = BilanTheme.palette
+    Column(
+        modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(palette.surfaceRaised)
+            .border(1.dp, palette.hairline, RoundedCornerShape(16.dp))
+            .padding(14.dp)
+    ) {
+        Text(
+            value.toString(),
+            style = MaterialTheme.typography.displaySmall,
+            fontWeight = FontWeight.Light,
+            color = palette.ink
+        )
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            color = palette.inkMuted
+        )
     }
 }

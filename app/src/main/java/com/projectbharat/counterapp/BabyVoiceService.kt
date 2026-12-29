@@ -222,7 +222,7 @@ class BabyVoiceService : Service() {
         val total = if (state.english) "Current count: ${state.total}" else "सध्याची मोजणी: ${state.total}"
         val last = state.latestCatch?.let { if (state.english) " · Last +$it" else " · शेवटचे +$it" }.orEmpty()
         return NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+            .setSmallIcon(R.drawable.ic_stat_bilan)
             .setContentTitle(if (state.english) "AI voice counting" else "AI आवाज मोजणी")
             .setContentText(total + last)
             .setSubText(state.status)

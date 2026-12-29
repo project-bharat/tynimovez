@@ -61,12 +61,7 @@ class CounterRepository(private val dao: CounterDao) {
         val previous = dao.latestBabySession(categoryId, now - TWO_HOURS_MS)
         if (previous != null && now < previous.startedAt + sessionLimit(previous)) return null
         val time = LocalTime.now()
-        val period = when (time.hour) {
-            in 5..10 -> "MORNING"
-            in 11..15 -> "AFTERNOON"
-            in 16..18 -> "EVENING"
-            else -> "NIGHT"
-        }
+        val period = dayPeriodForHour(time.hour)
         return dao.insertBabySession(
             BabySession(
                 categoryId = categoryId,
@@ -88,10 +83,17 @@ class CounterRepository(private val dao: CounterDao) {
 
     suspend fun updateBabySessionRecord(session: BabySession) = dao.editBabySessionAndLog(session)
 
-    suspend fun finishBabySession(sessionId: Long, strength: String?) {
+    suspend fun finishBabySession(sessionId: Long, strength: String?, note: String? = null) {
         val now = System.currentTimeMillis()
         val session = dao.babySession(sessionId) ?: return
-        if (session.endedAt == null) dao.finishBabySession(sessionId, minOf(now, session.startedAt + sessionLimit(session)), strength)
+        if (session.endedAt == null) {
+            dao.finishBabySession(
+                sessionId,
+                minOf(now, session.startedAt + sessionLimit(session)),
+                strength,
+                note?.trim()?.ifBlank { null }
+            )
+        }
     }
 
     suspend fun resumeBabySession(sessionId: Long) {
@@ -110,5 +112,12 @@ class CounterRepository(private val dao: CounterDao) {
 
     companion object {
         const val TWO_HOURS_MS = 2 * 60 * 60 * 1000L
+
+        fun dayPeriodForHour(hour: Int): String = when (hour) {
+            in 5..11 -> "MORNING"
+            in 12..16 -> "AFTERNOON"
+            in 17..20 -> "EVENING"
+            else -> "NIGHT"
+        }
     }
 }
