@@ -34,6 +34,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ChildCare
 import androidx.compose.material.icons.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
@@ -145,6 +146,7 @@ fun BabyMovementScreen(
     recentLogs: List<CounterLog>,
     onViewHistory: () -> Unit,
     onOpenCareSection: (CareSection) -> Unit = {},
+    onBabyArrived: () -> Unit = {},
     historyDate: LocalDate,
     onPreviousDay: () -> Unit,
     onNextDay: () -> Unit,
@@ -656,6 +658,54 @@ fun BabyMovementScreen(
                         icon = Icons.Default.WorkOutline,
                         gradientColors = listOf(Color(0xFF7C3AED), Color(0xFFC2410C)),
                         onClick = { onOpenCareSection(CareSection.BAG) }
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+            SunoCard(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+                containerColor = palette.successWash.copy(alpha = if (palette.isDark) 0.72f else 0.92f),
+                borderColor = palette.success.copy(alpha = 0.42f),
+                contentPadding = PaddingValues(16.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(palette.success.copy(alpha = 0.18f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ChildCare,
+                            contentDescription = null,
+                            tint = palette.success,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = if (english) "Baby is here?" else "बाळाचा जन्म झाला?",
+                            color = palette.ink,
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            text = if (english) "Switch to feeds, diapers & UIP/IAP vaccines."
+                            else "आहार, झोप व लसीकरण टप्प्यावर जा.",
+                            color = palette.inkSoft,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    SunoPillButton(
+                        text = if (english) "Switch" else "जा",
+                        onClick = onBabyArrived,
+                        height = 38.dp
                     )
                 }
             }

@@ -10,6 +10,7 @@ on:
       - main
       - refine-session-inputs
       - suno-publish-ready
+      - suno-ux-v2
   workflow_dispatch:
 
 permissions:

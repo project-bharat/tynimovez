@@ -46,17 +46,23 @@ import com.projectbharat.counterapp.ui.components.SunoCard
 import com.projectbharat.counterapp.ui.components.SunoSectionHeader
 import com.projectbharat.counterapp.ui.components.SunoSegmentedControl
 import com.projectbharat.counterapp.ui.components.SunoStatusBadge
+import com.projectbharat.counterapp.lifecycle.LifeStage
 import com.projectbharat.counterapp.ui.theme.AppThemeMode
 import com.projectbharat.counterapp.ui.theme.BilanTheme
+import androidx.compose.material3.OutlinedTextField
 
 @Composable
 fun MoreSettingsScreen(
     english: Boolean,
     themeMode: AppThemeMode,
+    lifeStage: LifeStage = LifeStage.PREGNANCY,
+    babyName: String = "",
     voiceReady: Boolean,
     isPro: Boolean,
     onLanguageChange: (Boolean) -> Unit,
     onThemeChange: (AppThemeMode) -> Unit,
+    onLifeStageChange: (LifeStage) -> Unit = {},
+    onBabyNameChange: (String) -> Unit = {},
     onOpenReminders: () -> Unit,
     onOpenBackup: () -> Unit,
     onOpenVoiceSetup: () -> Unit
@@ -73,9 +79,43 @@ fun MoreSettingsScreen(
     ) {
         ScreenScaffoldHeader(
             title = if (english) "Studio" else "सेटिंग्ज",
-            subtitle = if (english) "Voice, reminders, backups, and appearance"
-            else "आवाज, स्मरणपत्रे, बॅकअप आणि थीम"
+            subtitle = if (english) "Stage, voice, reminders, backups & appearance"
+            else "टप्पा, आवाज, स्मरणपत्रे, बॅकअप आणि थीम"
         )
+
+        // Life Stage Switcher Card (MC -> Pregnancy -> Baby Care)
+        SunoCard(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            contentPadding = PaddingValues(18.dp)
+        ) {
+            Text(
+                if (english) "LIFE STAGE" else "जीवन टप्पा",
+                color = palette.inkMuted,
+                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.0.sp)
+            )
+            Spacer(Modifier.height(10.dp))
+            SunoSegmentedControl(
+                options = listOf(
+                    LifeStage.CYCLE to (if (english) "Cycle" else "पाळी"),
+                    LifeStage.PREGNANCY to (if (english) "Pregnancy" else "गर्भावस्था"),
+                    LifeStage.BABY_CARE to (if (english) "Baby" else "बाळ")
+                ),
+                selected = lifeStage,
+                onSelect = onLifeStageChange,
+                modifier = Modifier.fillMaxWidth()
+            )
+            if (lifeStage == LifeStage.BABY_CARE) {
+                Spacer(Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = babyName,
+                    onValueChange = onBabyNameChange,
+                    label = { Text(if (english) "Baby’s name (optional)" else "बाळाचे नाव (पर्यायी)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
 
         // Appearance & Language Card
         SunoCard(
