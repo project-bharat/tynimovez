@@ -4,6 +4,16 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
 }
+
+val releaseKeystorePath = System.getenv("BILAN_KEYSTORE_PATH")
+val releaseKeystorePassword = System.getenv("BILAN_KEYSTORE_PASSWORD")
+val releaseKeyAlias = System.getenv("BILAN_KEY_ALIAS")
+val releaseKeyPassword = System.getenv("BILAN_KEY_PASSWORD")
+val hasReleaseSigning = !releaseKeystorePath.isNullOrBlank() &&
+    !releaseKeystorePassword.isNullOrBlank() &&
+    !releaseKeyAlias.isNullOrBlank() &&
+    !releaseKeyPassword.isNullOrBlank()
+
 android {
     namespace = "com.projectbharat.counterapp"
     compileSdk = 35
@@ -14,6 +24,16 @@ android {
         versionCode = 2
         versionName = "1.1.0"
     }
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseKeystorePath!!)
+                storePassword = releaseKeystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -22,6 +42,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
     compileOptions {
@@ -33,6 +56,11 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+    lint {
+        htmlReport = true
+        xmlReport = true
+        checkReleaseBuilds = false
     }
 
     // Sherpa-ONNX bundles desktop runtime payloads inside its dependency.
