@@ -77,22 +77,44 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import android.app.DatePickerDialog
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.ChildCare
+import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.MedicalServices
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.RadioButtonChecked
+import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.WaterDrop
+import com.projectbharat.counterapp.lifecycle.FeedEntry
+import com.projectbharat.counterapp.lifecycle.LifeStage
+import com.projectbharat.counterapp.lifecycle.LifecyclePrefs
 import com.projectbharat.counterapp.ui.components.AppDestination
 import com.projectbharat.counterapp.ui.components.AuraBackdrop
-import com.projectbharat.counterapp.ui.components.FloatingPillNavBar
 import com.projectbharat.counterapp.ui.components.GlassCircleIconButton
+import com.projectbharat.counterapp.ui.components.NavTabSpec
+import com.projectbharat.counterapp.ui.components.StageFloatingPillNavBar
 import com.projectbharat.counterapp.ui.components.SunoFloatingMiniPlayer
 import com.projectbharat.counterapp.ui.components.SunoPillButton
+import com.projectbharat.counterapp.ui.screens.BabyCareScreen
 import com.projectbharat.counterapp.ui.screens.BabyMovementScreen
+import com.projectbharat.counterapp.ui.screens.BabyTab
 import com.projectbharat.counterapp.ui.screens.CareSection
 import com.projectbharat.counterapp.ui.screens.ContractionFormatter
 import com.projectbharat.counterapp.ui.screens.ContractionRecord
+import com.projectbharat.counterapp.ui.screens.CycleTab
+import com.projectbharat.counterapp.ui.screens.CycleTrackerScreen
 import com.projectbharat.counterapp.ui.screens.HistoryAnalyticsScreen
 import com.projectbharat.counterapp.ui.screens.MoreSettingsScreen
 import com.projectbharat.counterapp.ui.screens.PregnancyCareHubScreen
 import com.projectbharat.counterapp.ui.screens.exportBilanMonthlyPdf
+import com.projectbharat.counterapp.ui.screens.exportCycleSummaryPdf
+import com.projectbharat.counterapp.ui.screens.exportPediatricSummaryPdf
 import com.projectbharat.counterapp.ui.screens.strengthDisplayLabel
 import com.projectbharat.counterapp.ui.theme.AppThemeMode
 import com.projectbharat.counterapp.ui.theme.BilanAppTheme
@@ -206,6 +228,71 @@ fun CounterApp(repo: CounterRepository) {
     var finalNote by remember { mutableStateOf("") }
     var clock by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var voiceReady by remember { mutableStateOf(false) }
+    val lifecycleStore = remember(context) { LifecyclePrefs(context) }
+    var lifeStage by remember { mutableStateOf(lifecycleStore.stage()) }
+    var cycleTab by remember { mutableStateOf(CycleTab.WHEEL) }
+    var babyTab by remember { mutableStateOf(BabyTab.FEED) }
+    var babyName by remember { mutableStateOf(lifecycleStore.babyName()) }
+    var feeds by remember { mutableStateOf(lifecycleStore.feedEntries()) }
+    var feedSide by remember { mutableStateOf(lifecycleStore.prefs.getString("feed_side", "L") ?: "L") }
+    var feedStartMs by remember {
+        mutableStateOf(lifecycleStore.prefs.getLong("active_feed_start", 0L).takeIf { it > 0L })
+    }
+    var sleepStartMs by remember {
+        mutableStateOf(lifecycleStore.prefs.getLong("active_sleep_start", 0L).takeIf { it > 0L })
+    }
+    var showBabyDobDialog by remember { mutableStateOf(false) }
+
+    fun setFeedSide(side: String) {
+        feedSide = side
+        lifecycleStore.prefs.edit().putString("feed_side", side).apply()
+    }
+
+    fun toggleFeed() {
+        val started = feedStartMs
+        val now = System.currentTimeMillis()
+        if (started != null) {
+            val mins = ((now - started) / 60000L).coerceAtLeast(1L)
+            val sideLabel = if (feedSide == "L") {
+                if (english) "Left" else "डावी"
+            } else {
+                if (english) "Right" else "उजवी"
+            }
+            val updated = listOf(FeedEntry(now, "$sideLabel · ${mins}m", "Breastfeed")) + feeds
+            feeds = updated
+            feedStartMs = null
+            lifecycleStore.prefs.edit().remove("active_feed_start").apply()
+            lifecycleStore.setFeedEntries(updated)
+        } else {
+            feedStartMs = now
+            lifecycleStore.prefs.edit().putLong("active_feed_start", now).apply()
+        }
+    }
+
+    fun logBottleMl(ml: Int) {
+        val now = System.currentTimeMillis()
+        val label = if (english) "Bottle · $ml ml" else "बाटली · $ml ml"
+        val updated = listOf(FeedEntry(now, label, "Bottle")) + feeds
+        feeds = updated
+        lifecycleStore.setFeedEntries(updated)
+    }
+
+    fun toggleSleep() {
+        val started = sleepStartMs
+        if (started != null) {
+            val mins = ((System.currentTimeMillis() - started) / 60000L).coerceAtLeast(1L)
+            sleepStartMs = null
+            lifecycleStore.prefs.edit()
+                .remove("active_sleep_start")
+                .putLong("last_sleep_min", mins)
+                .apply()
+        } else {
+            val now = System.currentTimeMillis()
+            sleepStartMs = now
+            lifecycleStore.prefs.edit().putLong("active_sleep_start", now).apply()
+        }
+    }
+
     val carePrefs = remember(context) { context.getSharedPreferences("pregnancy_care_hub", Context.MODE_PRIVATE) }
     var careSection by remember { mutableStateOf(CareSection.LABOR) }
     var contractionStartMs by remember {
@@ -239,11 +326,42 @@ fun CounterApp(repo: CounterRepository) {
         voiceReady = withContext(Dispatchers.IO) { manager.isInstalled(false) && manager.isInstalled(true) }
     }
 
-    // Proper back-stack navigation across every screen (fixes exiting app on sub-screens)
-    BackHandler(enabled = destination != AppDestination.TRACK) {
-        destination = when (destination) {
-            AppDestination.REMINDERS, AppDestination.BACKUP -> AppDestination.MORE
-            else -> AppDestination.TRACK
+    // Proper back-stack navigation across every stage and screen
+    val canNavigateBack = destination != AppDestination.TRACK ||
+        (lifeStage == LifeStage.CYCLE && cycleTab != CycleTab.WHEEL) ||
+        (lifeStage == LifeStage.BABY_CARE && babyTab != BabyTab.FEED)
+    BackHandler(enabled = canNavigateBack) {
+        when {
+            destination == AppDestination.REMINDERS || destination == AppDestination.BACKUP -> destination = AppDestination.MORE
+            destination == AppDestination.MORE -> destination = AppDestination.TRACK
+            lifeStage == LifeStage.CYCLE && cycleTab != CycleTab.WHEEL -> cycleTab = CycleTab.WHEEL
+            lifeStage == LifeStage.BABY_CARE && babyTab != BabyTab.FEED -> babyTab = BabyTab.FEED
+            else -> destination = AppDestination.TRACK
+        }
+    }
+
+    LaunchedEffect(showBabyDobDialog) {
+        if (showBabyDobDialog) {
+            val today = LocalDate.now()
+            DatePickerDialog(
+                context,
+                { _, y, m, d ->
+                    val picked = LocalDate.of(y, m + 1, d)
+                    lifecycleStore.setBabyDob(picked)
+                    lifecycleStore.setStage(LifeStage.BABY_CARE)
+                    lifeStage = LifeStage.BABY_CARE
+                    babyTab = BabyTab.FEED
+                    destination = AppDestination.TRACK
+                    showBabyDobDialog = false
+                },
+                today.year,
+                today.monthValue - 1,
+                today.dayOfMonth
+            ).apply {
+                datePicker.maxDate = System.currentTimeMillis()
+                setOnCancelListener { showBabyDobDialog = false }
+                setOnDismissListener { showBabyDobDialog = false }
+            }.show()
         }
     }
 
@@ -278,6 +396,8 @@ fun CounterApp(repo: CounterRepository) {
         if (shortcutKind == "BABY") {
             categories.firstOrNull { it.kind == "BABY" }?.let { baby ->
                 selectedId = baby.id
+                lifeStage = LifeStage.PREGNANCY
+                lifecycleStore.setStage(LifeStage.PREGNANCY)
                 destination = AppDestination.TRACK
                 if (shortcutQuickStart) scope.launch { vm.startSession(baby.id) }
                 if (shortcutBabyVoice) autoStartBabyVoice = true
@@ -312,9 +432,9 @@ fun CounterApp(repo: CounterRepository) {
     val resumableSession = latestSession?.takeIf { it.endedAt != null && clock < it.startedAt + CounterRepository.TWO_HOURS_MS }
     val lockedSession = latestSession?.takeIf { clock < it.startedAt + CounterRepository.TWO_HOURS_MS }
 
-    // Live 1-second session & contraction timer tick
-    LaunchedEffect(activeSession?.id, contractionStartMs) {
-        while (activeSession != null || contractionStartMs != null) {
+    // Live 1-second timer tick for movement sessions, contractions, feeding & sleep
+    LaunchedEffect(activeSession?.id, contractionStartMs, feedStartMs, sleepStartMs) {
+        while (activeSession != null || contractionStartMs != null || feedStartMs != null || sleepStartMs != null) {
             clock = System.currentTimeMillis()
             delay(1000L)
         }
@@ -407,7 +527,7 @@ fun CounterApp(repo: CounterRepository) {
             // Signature Suno ambient radial aura backdrop
             AuraBackdrop(
                 intensity = if (destination == AppDestination.TRACK) 1f else 0.45f,
-                active = activeSession != null || voiceState.active
+                active = activeSession != null || voiceState.active || contractionStartMs != null || feedStartMs != null || sleepStartMs != null
             )
 
             Column(
@@ -460,12 +580,131 @@ fun CounterApp(repo: CounterRepository) {
 
                 Box(Modifier.weight(1f)) {
                     Crossfade(
-                        targetState = destination,
+                        targetState = destination to lifeStage,
                         animationSpec = tween(200),
-                        label = "destinationFade"
-                    ) { target ->
-                        when (target) {
-                            AppDestination.TRACK -> if (selected != null) {
+                        label = "stageDestinationFade"
+                    ) { (target, stage) ->
+                        when {
+                            target == AppDestination.MORE -> MoreSettingsScreen(
+                                english = english,
+                                themeMode = themeMode,
+                                lifeStage = lifeStage,
+                                babyName = babyName,
+                                voiceReady = voiceReady,
+                                isPro = isPro,
+                                onLanguageChange = { english = it },
+                                onThemeChange = { themeMode = it },
+                                onLifeStageChange = { next ->
+                                    lifeStage = next
+                                    lifecycleStore.setStage(next)
+                                },
+                                onBabyNameChange = { next ->
+                                    babyName = next
+                                    lifecycleStore.setBabyName(next)
+                                },
+                                onOpenReminders = { destination = AppDestination.REMINDERS },
+                                onOpenBackup = { destination = AppDestination.BACKUP },
+                                onOpenVoiceSetup = { voiceModelsDialog = true }
+                            )
+
+                            target == AppDestination.REMINDERS -> ReminderSettingsScreen(
+                                english = english,
+                                onBack = { destination = AppDestination.MORE }
+                            )
+
+                            target == AppDestination.BACKUP -> BackupAndSyncScreen(
+                                english = english,
+                                onBack = { destination = AppDestination.MORE }
+                            )
+
+                            stage == LifeStage.CYCLE -> CycleTrackerScreen(
+                                english = english,
+                                activeTab = cycleTab,
+                                onSelectTab = { cycleTab = it },
+                                onSwitchToPregnancy = { lmp ->
+                                    context.getSharedPreferences("pregnancy_dates", Context.MODE_PRIVATE)
+                                        .edit()
+                                        .putString("method", "LMP")
+                                        .putString("date_LMP", lmp.toString())
+                                        .putString("cycle", lifecycleStore.cycleLength().toString())
+                                        .apply()
+                                    lifecycleStore.setStage(LifeStage.PREGNANCY)
+                                    lifeStage = LifeStage.PREGNANCY
+                                    destination = AppDestination.TIMELINE
+                                },
+                                onExportCyclePdf = { avg, period, hist, syms ->
+                                    exportCycleSummaryPdf(context, avg, period, hist, syms, english)
+                                }
+                            )
+
+                            stage == LifeStage.BABY_CARE -> BabyCareScreen(
+                                english = english,
+                                activeTab = babyTab,
+                                onSelectTab = { babyTab = it },
+                                clock = clock,
+                                babyName = babyName,
+                                feeds = feeds,
+                                feedSide = feedSide,
+                                feedStartMs = feedStartMs,
+                                sleepStartMs = sleepStartMs,
+                                onSetFeedSide = { setFeedSide(it) },
+                                onToggleFeed = { toggleFeed() },
+                                onToggleSleep = { toggleSleep() },
+                                onLogBottleMl = { ml -> logBottleMl(ml) },
+                                onExportPediatricPdf = { name, dob, ageW, plan, done, growth ->
+                                    exportPediatricSummaryPdf(context, name, dob, ageW, plan, done, growth, english)
+                                }
+                            )
+
+                            target == AppDestination.TIMELINE -> PregnancyCalculatorScreen(english = english)
+
+                            target == AppDestination.CARE -> PregnancyCareHubScreen(
+                                english = english,
+                                initialSection = careSection,
+                                clock = clock,
+                                contractionStartMs = contractionStartMs,
+                                contractions = contractions,
+                                onToggleContraction = { toggleContraction() },
+                                onClearContractions = {
+                                    contractions = emptyList()
+                                    carePrefs.edit().remove("contraction_history").apply()
+                                },
+                                onDeleteContraction = { startMs ->
+                                    val updated = contractions.filterNot { it.startedAtMs == startMs }
+                                    contractions = updated
+                                    carePrefs.edit().putString("contraction_history", ContractionFormatter.serialize(updated)).apply()
+                                }
+                            )
+
+                            target == AppDestination.HISTORY -> if (selected != null) {
+                                HistoryAnalyticsScreen(
+                                    english = english,
+                                    month = historyMonth,
+                                    weekEnd = weekEnd,
+                                    weekDays = days,
+                                    averageTimeToTenMs = average,
+                                    sessions = monthSessions,
+                                    onPreviousMonth = { historyMonth = historyMonth.minusMonths(1) },
+                                    onNextMonth = {
+                                        if (historyMonth.isBefore(LocalDate.now().withDayOfMonth(1))) {
+                                            historyMonth = historyMonth.plusMonths(1)
+                                        }
+                                    },
+                                    onExportPdf = {
+                                        exportBilanMonthlyPdf(
+                                            context = context,
+                                            titleMr = selected.titleMr,
+                                            titleEn = selected.titleEn,
+                                            month = historyMonth,
+                                            sessions = monthSessions,
+                                            english = english
+                                        )
+                                    },
+                                    onEditSession = { session -> scope.launch { vm.updateBabySessionRecord(session) } }
+                                )
+                            }
+
+                            else -> if (selected != null) {
                                 BabyMovementScreen(
                                     autoStartVoice = autoStartBabyVoice,
                                     onAutoStartVoiceConsumed = { autoStartBabyVoice = false },
@@ -489,6 +728,7 @@ fun CounterApp(repo: CounterRepository) {
                                         careSection = section
                                         destination = AppDestination.CARE
                                     },
+                                    onBabyArrived = { showBabyDobDialog = true },
                                     historyDate = historyDate,
                                     onPreviousDay = { historyDate = historyDate.minusDays(1) },
                                     onNextDay = { if (historyDate.isBefore(LocalDate.now())) historyDate = historyDate.plusDays(1) },
@@ -518,84 +758,25 @@ fun CounterApp(repo: CounterRepository) {
                                     onDismissDetections = { ids -> scope.launch { ids.forEach { vm.dismissDetection(it) } } }
                                 )
                             }
-
-                            AppDestination.TIMELINE -> PregnancyCalculatorScreen(english = english)
-
-                            AppDestination.CARE -> PregnancyCareHubScreen(
-                                english = english,
-                                initialSection = careSection,
-                                clock = clock,
-                                contractionStartMs = contractionStartMs,
-                                contractions = contractions,
-                                onToggleContraction = { toggleContraction() },
-                                onClearContractions = {
-                                    contractions = emptyList()
-                                    carePrefs.edit().remove("contraction_history").apply()
-                                },
-                                onDeleteContraction = { startMs ->
-                                    val updated = contractions.filterNot { it.startedAtMs == startMs }
-                                    contractions = updated
-                                    carePrefs.edit().putString("contraction_history", ContractionFormatter.serialize(updated)).apply()
-                                }
-                            )
-
-                            AppDestination.HISTORY -> if (selected != null) {
-                                HistoryAnalyticsScreen(
-                                    english = english,
-                                    month = historyMonth,
-                                    weekEnd = weekEnd,
-                                    weekDays = days,
-                                    averageTimeToTenMs = average,
-                                    sessions = monthSessions,
-                                    onPreviousMonth = { historyMonth = historyMonth.minusMonths(1) },
-                                    onNextMonth = {
-                                        if (historyMonth.isBefore(LocalDate.now().withDayOfMonth(1))) {
-                                            historyMonth = historyMonth.plusMonths(1)
-                                        }
-                                    },
-                                    onExportPdf = {
-                                        exportBilanMonthlyPdf(
-                                            context = context,
-                                            titleMr = selected.titleMr,
-                                            titleEn = selected.titleEn,
-                                            month = historyMonth,
-                                            sessions = monthSessions,
-                                            english = english
-                                        )
-                                    },
-                                    onEditSession = { session -> scope.launch { vm.updateBabySessionRecord(session) } }
-                                )
-                            }
-
-                            AppDestination.MORE -> MoreSettingsScreen(
-                                english = english,
-                                themeMode = themeMode,
-                                voiceReady = voiceReady,
-                                isPro = isPro,
-                                onLanguageChange = { english = it },
-                                onThemeChange = { themeMode = it },
-                                onOpenReminders = { destination = AppDestination.REMINDERS },
-                                onOpenBackup = { destination = AppDestination.BACKUP },
-                                onOpenVoiceSetup = { voiceModelsDialog = true }
-                            )
-
-                            AppDestination.REMINDERS -> ReminderSettingsScreen(
-                                english = english,
-                                onBack = { destination = AppDestination.MORE }
-                            )
-
-                            AppDestination.BACKUP -> BackupAndSyncScreen(
-                                english = english,
-                                onBack = { destination = AppDestination.MORE }
-                            )
                         }
                     }
                 }
             }
 
-            // Suno-style floating mini-player + floating pill bottom navigation bar
-            val showContractionMini = contractionStartMs != null && destination != AppDestination.CARE
-            val showSessionMini = !showContractionMini && activeSession != null && destination != AppDestination.TRACK
+            // Multi-stage Suno floating mini-player + stage-tailored pill bottom navigation bar
+            val viewingCare = lifeStage == LifeStage.PREGNANCY && destination == AppDestination.CARE
+            val viewingTrack = lifeStage == LifeStage.PREGNANCY && destination == AppDestination.TRACK
+            val viewingBabyFeed = lifeStage == LifeStage.BABY_CARE &&
+                destination != AppDestination.MORE &&
+                destination != AppDestination.REMINDERS &&
+                destination != AppDestination.BACKUP &&
+                babyTab == BabyTab.FEED
+
+            val showContractionMini = contractionStartMs != null && !viewingCare
+            val showFeedMini = !showContractionMini && feedStartMs != null && !viewingBabyFeed
+            val showSleepMini = !showContractionMini && !showFeedMini && sleepStartMs != null && !viewingBabyFeed
+            val showSessionMini = !showContractionMini && !showFeedMini && !showSleepMini && activeSession != null && !viewingTrack
+
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -603,82 +784,220 @@ fun CounterApp(repo: CounterRepository) {
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 AnimatedVisibility(
-                    visible = showContractionMini || showSessionMini,
+                    visible = showContractionMini || showFeedMini || showSleepMini || showSessionMini,
                     enter = fadeIn(tween(180)) + slideInVertically { it / 2 },
                     exit = fadeOut(tween(160)) + slideOutVertically { it / 2 }
                 ) {
-                    if (showContractionMini) {
-                        val cSec = contractionStartMs?.let { ((clock - it) / 1000L).coerceAtLeast(0L) } ?: 0L
-                        SunoFloatingMiniPlayer(
-                            title = if (english) "Contraction active" else "कळ सुरू आहे",
-                            subtitle = ContractionFormatter.formatDuration(cSec) + " · " + (if (english) "Tap to open timer" else "टायमर उघडा"),
-                            actionLabel = if (english) "Stop" else "थांबवा",
-                            isStopAction = true,
-                            isVoiceActive = false,
-                            onOpen = {
-                                careSection = CareSection.LABOR
-                                destination = AppDestination.CARE
-                            },
-                            onAction = { toggleContraction() }
-                        )
-                    } else if (activeSession != null) {
-                        val elapsedSec = ((clock - activeSession.startedAt) / 1000L).coerceAtLeast(0L)
-                        SunoFloatingMiniPlayer(
-                            title = if (voiceState.active) {
-                                if (english) "AI voice listening" else "AI आवाज ऐकत आहे"
+                    when {
+                        showContractionMini -> {
+                            val cSec = contractionStartMs?.let { ((clock - it) / 1000L).coerceAtLeast(0L) } ?: 0L
+                            SunoFloatingMiniPlayer(
+                                title = if (english) "Contraction active" else "कळ सुरू आहे",
+                                subtitle = ContractionFormatter.formatDuration(cSec) + " · " + (if (english) "Tap to open timer" else "टायमर उघडा"),
+                                actionLabel = if (english) "Stop" else "थांबवा",
+                                isStopAction = true,
+                                isVoiceActive = false,
+                                onOpen = {
+                                    lifeStage = LifeStage.PREGNANCY
+                                    careSection = CareSection.LABOR
+                                    destination = AppDestination.CARE
+                                },
+                                onAction = { toggleContraction() }
+                            )
+                        }
+                        showFeedMini -> {
+                            val fSec = feedStartMs?.let { ((clock - it) / 1000L).coerceAtLeast(0L) } ?: 0L
+                            val sideTitle = if (feedSide == "L") {
+                                if (english) "Left feed active" else "डावी बाजू सुरू"
                             } else {
-                                if (english) "Movement session" else "हालचाल सत्र सुरू"
-                            },
-                            subtitle = "${activeSession.movementCount} " +
-                                (if (english) "moves · " else "हालचाली · ") +
-                                ContractionFormatter.formatDuration(elapsedSec),
-                            actionLabel = if (voiceState.active) (if (english) "Stop" else "बंद") else "+1",
-                            isStopAction = voiceState.active,
-                            isVoiceActive = voiceState.active,
-                            onOpen = { destination = AppDestination.TRACK },
-                            onAction = {
-                                if (voiceState.active) {
-                                    BabyVoiceService.stop(context)
-                                } else {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    clickTone?.startTone(ToneGenerator.TONE_PROP_BEEP, 55)
-                                    scope.launch { vm.addMovement(activeSession.id) }
-                                }
+                                if (english) "Right feed active" else "उजवी बाजू सुरू"
                             }
-                        )
+                            SunoFloatingMiniPlayer(
+                                title = sideTitle,
+                                subtitle = ContractionFormatter.formatDuration(fSec) + " · " + (if (english) "Tap to open baby feed" else "आहार टायमर उघडा"),
+                                actionLabel = if (english) "Save" else "जतन",
+                                isStopAction = true,
+                                isVoiceActive = false,
+                                onOpen = {
+                                    lifeStage = LifeStage.BABY_CARE
+                                    babyTab = BabyTab.FEED
+                                    destination = AppDestination.TRACK
+                                },
+                                onAction = { toggleFeed() }
+                            )
+                        }
+                        showSleepMini -> {
+                            val sSec = sleepStartMs?.let { ((clock - it) / 1000L).coerceAtLeast(0L) } ?: 0L
+                            SunoFloatingMiniPlayer(
+                                title = if (english) "Baby sleeping" else "बाळ झोपले आहे",
+                                subtitle = ContractionFormatter.formatDuration(sSec) + " · " + (if (english) "Tap to open sleep timer" else "झोप टायमर उघडा"),
+                                actionLabel = if (english) "Wake" else "उठले",
+                                isStopAction = true,
+                                isVoiceActive = false,
+                                onOpen = {
+                                    lifeStage = LifeStage.BABY_CARE
+                                    babyTab = BabyTab.FEED
+                                    destination = AppDestination.TRACK
+                                },
+                                onAction = { toggleSleep() }
+                            )
+                        }
+                        activeSession != null -> {
+                            val elapsedSec = ((clock - activeSession.startedAt) / 1000L).coerceAtLeast(0L)
+                            SunoFloatingMiniPlayer(
+                                title = if (voiceState.active) {
+                                    if (english) "AI voice listening" else "AI आवाज ऐकत आहे"
+                                } else {
+                                    if (english) "Movement session" else "हालचाल सत्र सुरू"
+                                },
+                                subtitle = "${activeSession.movementCount} " +
+                                    (if (english) "moves · " else "हालचाली · ") +
+                                    ContractionFormatter.formatDuration(elapsedSec),
+                                actionLabel = if (voiceState.active) (if (english) "Stop" else "बंद") else "+1",
+                                isStopAction = voiceState.active,
+                                isVoiceActive = voiceState.active,
+                                onOpen = {
+                                    lifeStage = LifeStage.PREGNANCY
+                                    destination = AppDestination.TRACK
+                                },
+                                onAction = {
+                                    if (voiceState.active) {
+                                        BabyVoiceService.stop(context)
+                                    } else {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        clickTone?.startTone(ToneGenerator.TONE_PROP_BEEP, 55)
+                                        scope.launch { vm.addMovement(activeSession.id) }
+                                    }
+                                }
+                            )
+                        }
                     }
                 }
 
-                FloatingPillNavBar(
-                    current = destination,
-                    english = english,
-                    sessionActive = activeSession != null,
-                    voiceActive = voiceState.active,
-                    onSelect = { next ->
-                        if (next == AppDestination.HISTORY) {
-                            historyMonth = LocalDate.now().withDayOfMonth(1)
+                val isStudioOverlay = destination == AppDestination.MORE ||
+                    destination == AppDestination.REMINDERS ||
+                    destination == AppDestination.BACKUP
+
+                val navTabs = when (lifeStage) {
+                    LifeStage.CYCLE -> listOf(
+                        NavTabSpec("wheel", if (english) "Wheel" else "चक्र", Icons.Default.RadioButtonChecked),
+                        NavTabSpec("log", if (english) "Log" else "नोंद", Icons.Default.EditNote),
+                        NavTabSpec("trends", if (english) "Trends" else "अहवाल", Icons.Default.ShowChart),
+                        NavTabSpec("studio", if (english) "Studio" else "सेटिंग्ज", Icons.Default.Tune)
+                    )
+                    LifeStage.PREGNANCY -> listOf(
+                        NavTabSpec("track", if (english) "Track" else "मोजणी", Icons.Default.RadioButtonChecked),
+                        NavTabSpec("timeline", if (english) "Timeline" else "कालरेषा", Icons.Default.CalendarMonth),
+                        NavTabSpec("care", if (english) "Care" else "काळजी", Icons.Default.FavoriteBorder),
+                        NavTabSpec("history", if (english) "History" else "इतिहास", Icons.Default.BarChart)
+                    )
+                    LifeStage.BABY_CARE -> listOf(
+                        NavTabSpec("feed", if (english) "Feed" else "आहार", Icons.Default.ChildCare),
+                        NavTabSpec("vaccines", if (english) "Vaccines" else "लसी", Icons.Default.MedicalServices),
+                        NavTabSpec("growth", if (english) "Growth" else "वाढ", Icons.Default.ShowChart),
+                        NavTabSpec("mom", if (english) "Mom" else "आई", Icons.Default.FavoriteBorder)
+                    )
+                }
+
+                val selectedNavKey = when {
+                    isStudioOverlay && lifeStage == LifeStage.CYCLE -> "studio"
+                    isStudioOverlay -> ""
+                    lifeStage == LifeStage.CYCLE -> when (cycleTab) {
+                        CycleTab.WHEEL -> "wheel"
+                        CycleTab.LOG -> "log"
+                        CycleTab.TRENDS -> "trends"
+                    }
+                    lifeStage == LifeStage.BABY_CARE -> when (babyTab) {
+                        BabyTab.FEED -> "feed"
+                        BabyTab.VACCINES -> "vaccines"
+                        BabyTab.GROWTH -> "growth"
+                        BabyTab.MOM -> "mom"
+                    }
+                    else -> when (destination) {
+                        AppDestination.TIMELINE -> "timeline"
+                        AppDestination.CARE -> "care"
+                        AppDestination.HISTORY -> "history"
+                        else -> "track"
+                    }
+                }
+
+                val centerIcon = when (lifeStage) {
+                    LifeStage.CYCLE -> Icons.Default.Add
+                    LifeStage.BABY_CARE -> Icons.Default.WaterDrop
+                    LifeStage.PREGNANCY -> if (activeSession != null) Icons.Default.Add else Icons.Default.Mic
+                }
+                val centerDesc = when (lifeStage) {
+                    LifeStage.CYCLE -> if (english) "Log today" else "आजची नोंद"
+                    LifeStage.BABY_CARE -> if (feedStartMs != null) (if (english) "Save feed" else "आहार जतन") else (if (english) "Start feed" else "आहार सुरू")
+                    LifeStage.PREGNANCY -> if (english) "Quick count or AI voice" else "जलद मोजणी किंवा आवाज"
+                }
+
+                StageFloatingPillNavBar(
+                    tabs = navTabs,
+                    selectedKey = selectedNavKey,
+                    centerIcon = centerIcon,
+                    centerContentDescription = centerDesc,
+                    onSelect = { key ->
+                        when (lifeStage) {
+                            LifeStage.CYCLE -> when (key) {
+                                "wheel" -> { cycleTab = CycleTab.WHEEL; destination = AppDestination.TRACK }
+                                "log" -> { cycleTab = CycleTab.LOG; destination = AppDestination.TRACK }
+                                "trends" -> { cycleTab = CycleTab.TRENDS; destination = AppDestination.TRACK }
+                                "studio" -> destination = AppDestination.MORE
+                            }
+                            LifeStage.BABY_CARE -> {
+                                destination = AppDestination.TRACK
+                                babyTab = when (key) {
+                                    "vaccines" -> BabyTab.VACCINES
+                                    "growth" -> BabyTab.GROWTH
+                                    "mom" -> BabyTab.MOM
+                                    else -> BabyTab.FEED
+                                }
+                            }
+                            LifeStage.PREGNANCY -> {
+                                val next = when (key) {
+                                    "timeline" -> AppDestination.TIMELINE
+                                    "care" -> AppDestination.CARE
+                                    "history" -> AppDestination.HISTORY
+                                    else -> AppDestination.TRACK
+                                }
+                                if (next == AppDestination.HISTORY) {
+                                    historyMonth = LocalDate.now().withDayOfMonth(1)
+                                }
+                                destination = next
+                            }
                         }
-                        destination = next
                     },
                     onCenterAction = {
-                        when {
-                            voiceState.active -> BabyVoiceService.stop(context)
-                            activeSession != null -> {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                clickTone?.startTone(ToneGenerator.TONE_PROP_BEEP, 55)
-                                scope.launch { vm.addMovement(activeSession.id) }
+                        when (lifeStage) {
+                            LifeStage.CYCLE -> {
+                                cycleTab = CycleTab.LOG
                                 destination = AppDestination.TRACK
                             }
-                            resumableSession != null -> {
-                                scope.launch { vm.resumeSession(resumableSession.id) }
+                            LifeStage.BABY_CARE -> {
+                                toggleFeed()
+                                babyTab = BabyTab.FEED
                                 destination = AppDestination.TRACK
                             }
-                            selected != null -> {
-                                scope.launch {
-                                    vm.startSession(selected.id)
-                                    autoStartBabyVoice = true
+                            LifeStage.PREGNANCY -> when {
+                                voiceState.active -> BabyVoiceService.stop(context)
+                                activeSession != null -> {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    clickTone?.startTone(ToneGenerator.TONE_PROP_BEEP, 55)
+                                    scope.launch { vm.addMovement(activeSession.id) }
+                                    destination = AppDestination.TRACK
                                 }
-                                destination = AppDestination.TRACK
+                                resumableSession != null -> {
+                                    scope.launch { vm.resumeSession(resumableSession.id) }
+                                    destination = AppDestination.TRACK
+                                }
+                                selected != null -> {
+                                    scope.launch {
+                                        vm.startSession(selected.id)
+                                        autoStartBabyVoice = true
+                                    }
+                                    destination = AppDestination.TRACK
+                                }
                             }
                         }
                     }
