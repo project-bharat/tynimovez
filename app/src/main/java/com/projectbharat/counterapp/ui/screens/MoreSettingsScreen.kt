@@ -68,7 +68,7 @@ fun MoreSettingsScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(bottom = 108.dp),
+            .padding(bottom = 142.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         ScreenScaffoldHeader(
@@ -92,6 +92,7 @@ fun MoreSettingsScreen(
             SunoSegmentedControl(
                 options = listOf(
                     AppThemeMode.DARK to (if (english) "Dark" else "गडद"),
+                    AppThemeMode.ROSE to (if (english) "Rose" else "गुलाबी"),
                     AppThemeMode.LIGHT to (if (english) "Light" else "उजळ"),
                     AppThemeMode.SYSTEM to (if (english) "Auto" else "ऑटो")
                 ),

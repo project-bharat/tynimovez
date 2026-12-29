@@ -34,6 +34,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.RadioButtonChecked
@@ -67,6 +68,7 @@ import kotlin.math.sin
 enum class AppDestination {
     TRACK,
     TIMELINE,
+    CARE,
     HISTORY,
     MORE,
     REMINDERS,
@@ -526,18 +528,18 @@ fun FloatingPillNavBar(
                 }
 
                 NavPillItem(
+                    icon = Icons.Default.FavoriteBorder,
+                    label = if (english) "Care" else "काळजी",
+                    selected = resolvedTab == AppDestination.CARE,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onSelect(AppDestination.CARE) }
+                )
+                NavPillItem(
                     icon = Icons.Default.BarChart,
                     label = if (english) "History" else "इतिहास",
                     selected = resolvedTab == AppDestination.HISTORY,
                     modifier = Modifier.weight(1f),
                     onClick = { onSelect(AppDestination.HISTORY) }
-                )
-                NavPillItem(
-                    icon = Icons.Default.Tune,
-                    label = if (english) "Studio" else "सेटिंग्ज",
-                    selected = resolvedTab == AppDestination.MORE,
-                    modifier = Modifier.weight(1f),
-                    onClick = { onSelect(AppDestination.MORE) }
                 )
             }
         }

@@ -72,14 +72,26 @@ import com.projectbharat.counterapp.data.CounterLog
 import com.projectbharat.counterapp.data.CounterDatabase
 import com.projectbharat.counterapp.data.CounterRepository
 import com.projectbharat.counterapp.data.SeedData
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Tune
 import com.projectbharat.counterapp.ui.components.AppDestination
 import com.projectbharat.counterapp.ui.components.AuraBackdrop
 import com.projectbharat.counterapp.ui.components.FloatingPillNavBar
+import com.projectbharat.counterapp.ui.components.GlassCircleIconButton
+import com.projectbharat.counterapp.ui.components.SunoFloatingMiniPlayer
 import com.projectbharat.counterapp.ui.components.SunoPillButton
-import com.projectbharat.counterapp.ui.components.SunoStatusBadge
 import com.projectbharat.counterapp.ui.screens.BabyMovementScreen
+import com.projectbharat.counterapp.ui.screens.CareSection
+import com.projectbharat.counterapp.ui.screens.ContractionFormatter
+import com.projectbharat.counterapp.ui.screens.ContractionRecord
 import com.projectbharat.counterapp.ui.screens.HistoryAnalyticsScreen
 import com.projectbharat.counterapp.ui.screens.MoreSettingsScreen
+import com.projectbharat.counterapp.ui.screens.PregnancyCareHubScreen
 import com.projectbharat.counterapp.ui.screens.exportBilanMonthlyPdf
 import com.projectbharat.counterapp.ui.screens.strengthDisplayLabel
 import com.projectbharat.counterapp.ui.theme.AppThemeMode
@@ -194,6 +206,31 @@ fun CounterApp(repo: CounterRepository) {
     var finalNote by remember { mutableStateOf("") }
     var clock by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var voiceReady by remember { mutableStateOf(false) }
+    val carePrefs = remember(context) { context.getSharedPreferences("pregnancy_care_hub", Context.MODE_PRIVATE) }
+    var careSection by remember { mutableStateOf(CareSection.LABOR) }
+    var contractionStartMs by remember {
+        mutableStateOf(carePrefs.getLong("active_contraction_start", 0L).takeIf { it > 0L })
+    }
+    var contractions by remember {
+        mutableStateOf(ContractionFormatter.parse(carePrefs.getString("contraction_history", null)))
+    }
+    fun toggleContraction() {
+        val started = contractionStartMs
+        if (started != null) {
+            val ended = System.currentTimeMillis().coerceAtLeast(started + 1000L)
+            val updated = listOf(ContractionRecord(started, ended)) + contractions
+            contractions = updated
+            contractionStartMs = null
+            carePrefs.edit()
+                .remove("active_contraction_start")
+                .putString("contraction_history", ContractionFormatter.serialize(updated))
+                .apply()
+        } else {
+            val now = System.currentTimeMillis()
+            contractionStartMs = now
+            carePrefs.edit().putLong("active_contraction_start", now).apply()
+        }
+    }
     val isPro by (app?.subscription?.isProUser ?: flowOf(false)).collectAsStateWithLifecycle(false)
     val scope = rememberCoroutineScope()
 
@@ -275,9 +312,9 @@ fun CounterApp(repo: CounterRepository) {
     val resumableSession = latestSession?.takeIf { it.endedAt != null && clock < it.startedAt + CounterRepository.TWO_HOURS_MS }
     val lockedSession = latestSession?.takeIf { clock < it.startedAt + CounterRepository.TWO_HOURS_MS }
 
-    // Live 1-second session timer tick (fixes frozen elapsed/remaining timer bug!)
-    LaunchedEffect(activeSession?.id) {
-        while (activeSession != null) {
+    // Live 1-second session & contraction timer tick
+    LaunchedEffect(activeSession?.id, contractionStartMs) {
+        while (activeSession != null || contractionStartMs != null) {
             clock = System.currentTimeMillis()
             delay(1000L)
         }
@@ -396,17 +433,6 @@ fun CounterApp(repo: CounterRepository) {
                         contentScale = ContentScale.Fit
                     )
                     Spacer(Modifier.weight(1f))
-                    if (activeSession != null && destination != AppDestination.TRACK) {
-                        SunoStatusBadge(
-                            text = "${activeSession.movementCount} · " + (if (english) "LIVE" else "सुरू"),
-                            color = palette.success,
-                            backgroundColor = palette.successWash,
-                            showDot = true,
-                            modifier = Modifier
-                                .padding(end = 8.dp)
-                                .clickable { destination = AppDestination.TRACK }
-                        )
-                    }
                     Surface(
                         shape = CircleShape,
                         color = palette.surface.copy(alpha = 0.85f),
@@ -423,6 +449,13 @@ fun CounterApp(repo: CounterRepository) {
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                         )
                     }
+                    Spacer(Modifier.width(8.dp))
+                    GlassCircleIconButton(
+                        icon = Icons.Default.Tune,
+                        contentDescription = if (english) "Studio & settings" else "सेटिंग्ज",
+                        onClick = { destination = AppDestination.MORE },
+                        size = 36.dp
+                    )
                 }
 
                 Box(Modifier.weight(1f)) {
@@ -451,6 +484,10 @@ fun CounterApp(repo: CounterRepository) {
                                     onViewHistory = {
                                         historyMonth = LocalDate.now().withDayOfMonth(1)
                                         destination = AppDestination.HISTORY
+                                    },
+                                    onOpenCareSection = { section ->
+                                        careSection = section
+                                        destination = AppDestination.CARE
                                     },
                                     historyDate = historyDate,
                                     onPreviousDay = { historyDate = historyDate.minusDays(1) },
@@ -483,6 +520,24 @@ fun CounterApp(repo: CounterRepository) {
                             }
 
                             AppDestination.TIMELINE -> PregnancyCalculatorScreen(english = english)
+
+                            AppDestination.CARE -> PregnancyCareHubScreen(
+                                english = english,
+                                initialSection = careSection,
+                                clock = clock,
+                                contractionStartMs = contractionStartMs,
+                                contractions = contractions,
+                                onToggleContraction = { toggleContraction() },
+                                onClearContractions = {
+                                    contractions = emptyList()
+                                    carePrefs.edit().remove("contraction_history").apply()
+                                },
+                                onDeleteContraction = { startMs ->
+                                    val updated = contractions.filterNot { it.startedAtMs == startMs }
+                                    contractions = updated
+                                    carePrefs.edit().putString("contraction_history", ContractionFormatter.serialize(updated)).apply()
+                                }
+                            )
 
                             AppDestination.HISTORY -> if (selected != null) {
                                 HistoryAnalyticsScreen(
@@ -538,44 +593,97 @@ fun CounterApp(repo: CounterRepository) {
                 }
             }
 
-            // Floating Suno-style pill bottom navigation bar
-            FloatingPillNavBar(
-                current = destination,
-                english = english,
-                sessionActive = activeSession != null,
-                voiceActive = voiceState.active,
-                onSelect = { next ->
-                    if (next == AppDestination.HISTORY) {
-                        historyMonth = LocalDate.now().withDayOfMonth(1)
-                    }
-                    destination = next
-                },
-                onCenterAction = {
-                    when {
-                        voiceState.active -> BabyVoiceService.stop(context)
-                        activeSession != null -> {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            clickTone?.startTone(ToneGenerator.TONE_PROP_BEEP, 55)
-                            scope.launch { vm.addMovement(activeSession.id) }
-                            destination = AppDestination.TRACK
-                        }
-                        resumableSession != null -> {
-                            scope.launch { vm.resumeSession(resumableSession.id) }
-                            destination = AppDestination.TRACK
-                        }
-                        selected != null -> {
-                            scope.launch {
-                                vm.startSession(selected.id)
-                                autoStartBabyVoice = true
-                            }
-                            destination = AppDestination.TRACK
-                        }
-                    }
-                },
+            // Suno-style floating mini-player + floating pill bottom navigation bar
+            val showContractionMini = contractionStartMs != null && destination != AppDestination.CARE
+            val showSessionMini = !showContractionMini && activeSession != null && destination != AppDestination.TRACK
+            Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-            )
+                    .navigationBarsPadding(),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                AnimatedVisibility(
+                    visible = showContractionMini || showSessionMini,
+                    enter = fadeIn(tween(180)) + slideInVertically { it / 2 },
+                    exit = fadeOut(tween(160)) + slideOutVertically { it / 2 }
+                ) {
+                    if (showContractionMini) {
+                        val cSec = contractionStartMs?.let { ((clock - it) / 1000L).coerceAtLeast(0L) } ?: 0L
+                        SunoFloatingMiniPlayer(
+                            title = if (english) "Contraction active" else "कळ सुरू आहे",
+                            subtitle = ContractionFormatter.formatDuration(cSec) + " · " + (if (english) "Tap to open timer" else "टायमर उघडा"),
+                            actionLabel = if (english) "Stop" else "थांबवा",
+                            isStopAction = true,
+                            isVoiceActive = false,
+                            onOpen = {
+                                careSection = CareSection.LABOR
+                                destination = AppDestination.CARE
+                            },
+                            onAction = { toggleContraction() }
+                        )
+                    } else if (activeSession != null) {
+                        val elapsedSec = ((clock - activeSession.startedAt) / 1000L).coerceAtLeast(0L)
+                        SunoFloatingMiniPlayer(
+                            title = if (voiceState.active) {
+                                if (english) "AI voice listening" else "AI आवाज ऐकत आहे"
+                            } else {
+                                if (english) "Movement session" else "हालचाल सत्र सुरू"
+                            },
+                            subtitle = "${activeSession.movementCount} " +
+                                (if (english) "moves · " else "हालचाली · ") +
+                                ContractionFormatter.formatDuration(elapsedSec),
+                            actionLabel = if (voiceState.active) (if (english) "Stop" else "बंद") else "+1",
+                            isStopAction = voiceState.active,
+                            isVoiceActive = voiceState.active,
+                            onOpen = { destination = AppDestination.TRACK },
+                            onAction = {
+                                if (voiceState.active) {
+                                    BabyVoiceService.stop(context)
+                                } else {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    clickTone?.startTone(ToneGenerator.TONE_PROP_BEEP, 55)
+                                    scope.launch { vm.addMovement(activeSession.id) }
+                                }
+                            }
+                        )
+                    }
+                }
+
+                FloatingPillNavBar(
+                    current = destination,
+                    english = english,
+                    sessionActive = activeSession != null,
+                    voiceActive = voiceState.active,
+                    onSelect = { next ->
+                        if (next == AppDestination.HISTORY) {
+                            historyMonth = LocalDate.now().withDayOfMonth(1)
+                        }
+                        destination = next
+                    },
+                    onCenterAction = {
+                        when {
+                            voiceState.active -> BabyVoiceService.stop(context)
+                            activeSession != null -> {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                clickTone?.startTone(ToneGenerator.TONE_PROP_BEEP, 55)
+                                scope.launch { vm.addMovement(activeSession.id) }
+                                destination = AppDestination.TRACK
+                            }
+                            resumableSession != null -> {
+                                scope.launch { vm.resumeSession(resumableSession.id) }
+                                destination = AppDestination.TRACK
+                            }
+                            selected != null -> {
+                                scope.launch {
+                                    vm.startSession(selected.id)
+                                    autoStartBabyVoice = true
+                                }
+                                destination = AppDestination.TRACK
+                            }
+                        }
+                    }
+                )
+            }
         }
 
         if (finishDialog && activeSession != null) {

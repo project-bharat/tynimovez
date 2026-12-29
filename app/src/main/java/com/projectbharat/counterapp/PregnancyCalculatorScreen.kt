@@ -110,7 +110,7 @@ internal fun PregnancyCalculatorScreen(english: Boolean) {
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = 108.dp),
+                .padding(bottom = 142.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             ScreenScaffoldHeader(

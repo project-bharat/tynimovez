@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,9 +38,13 @@ import androidx.compose.material.icons.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Undo
+import androidx.compose.material.icons.filled.WaterDrop
+import androidx.compose.material.icons.filled.WorkOutline
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -86,8 +91,10 @@ import com.projectbharat.counterapp.data.DayTotal
 import com.projectbharat.counterapp.ui.components.GlassCircleIconButton
 import com.projectbharat.counterapp.ui.components.SunoAuraPillButton
 import com.projectbharat.counterapp.ui.components.SunoCard
+import com.projectbharat.counterapp.ui.components.SunoCoverCard
 import com.projectbharat.counterapp.ui.components.SunoGhostPillButton
 import com.projectbharat.counterapp.ui.components.SunoPillButton
+import com.projectbharat.counterapp.ui.components.SunoPromptActionBar
 import com.projectbharat.counterapp.ui.components.SunoSecondaryPillButton
 import com.projectbharat.counterapp.ui.components.SunoSectionHeader
 import com.projectbharat.counterapp.ui.components.SunoStatusBadge
@@ -184,7 +191,7 @@ fun BabyMovementScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(bottom = 104.dp),
+            .padding(bottom = 142.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         if (activeSession != null) {
@@ -590,6 +597,64 @@ fun BabyMovementScreen(
                         onClick = onStartWithVoice,
                         modifier = Modifier.fillMaxWidth(),
                         height = 48.dp
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+            // Signature Suno glowing prompt/voice bar
+            SunoPromptActionBar(
+                placeholder = if (english) "Start counting or speak 1–10…" else "मोजणी सुरू करा किंवा १–१० बोला…",
+                ctaText = if (english) "Voice" else "आवाज",
+                onBarClick = { if (resumableSession != null) onResume(resumableSession.id) else onStart() },
+                onVoiceClick = onStartWithVoice
+            )
+
+            Spacer(Modifier.height(18.dp))
+            SunoSectionHeader(title = if (english) "Care room" else "काळजी कक्ष")
+            Spacer(Modifier.height(10.dp))
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                item {
+                    SunoCoverCard(
+                        badge = if (english) "5-1-1 GUIDE" else "५-१-१",
+                        title = if (english) "Contraction timer" else "कळा टायमर",
+                        subtitle = if (english) "Duration & spacing" else "वेळ आणि अंतर",
+                        icon = Icons.Default.Timer,
+                        gradientColors = listOf(Color(0xFF9E1F47), Color(0xFFD95519)),
+                        onClick = { onOpenCareSection(CareSection.LABOR) }
+                    )
+                }
+                item {
+                    SunoCoverCard(
+                        badge = if (english) "MCP CARD" else "MCP कार्ड",
+                        title = if (english) "Scans & vaccines" else "स्कॅन व लसी",
+                        subtitle = if (english) "NT, TIFFA & Td doses" else "NT, TIFFA, Td",
+                        icon = Icons.Default.MedicalServices,
+                        gradientColors = listOf(Color(0xFF4A1E6B), Color(0xFFBE185D)),
+                        onClick = { onOpenCareSection(CareSection.SCANS) }
+                    )
+                }
+                item {
+                    SunoCoverCard(
+                        badge = if (english) "DAILY" else "दररोज",
+                        title = if (english) "Meds & hydration" else "गोळ्या व पाणी",
+                        subtitle = if (english) "IFA, Calcium & water" else "लोह, कॅल्शियम व पाणी",
+                        icon = Icons.Default.WaterDrop,
+                        gradientColors = listOf(Color(0xFF14533D), Color(0xFF0E7490)),
+                        onClick = { onOpenCareSection(CareSection.DAILY) }
+                    )
+                }
+                item {
+                    SunoCoverCard(
+                        badge = if (english) "CHECKLIST" else "यादी",
+                        title = if (english) "Hospital bag" else "रुग्णालय बॅग",
+                        subtitle = if (english) "Mother, baby & docs" else "आई, बाळ व कागदपत्रे",
+                        icon = Icons.Default.WorkOutline,
+                        gradientColors = listOf(Color(0xFF7C3AED), Color(0xFFC2410C)),
+                        onClick = { onOpenCareSection(CareSection.BAG) }
                     )
                 }
             }
