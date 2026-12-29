@@ -115,7 +115,7 @@ fun HistoryAnalyticsScreen(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(bottom = 108.dp)
+        contentPadding = PaddingValues(bottom = 142.dp)
     ) {
         item {
             ScreenScaffoldHeader(

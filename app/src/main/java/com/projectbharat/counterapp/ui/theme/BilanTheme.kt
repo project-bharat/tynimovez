@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.sp
 
 enum class AppThemeMode(val storageValue: String) {
     DARK("dark"),
+    ROSE("rose"),
     LIGHT("light"),
     SYSTEM("system");
 
@@ -128,6 +129,38 @@ val LightBilanPalette = BilanPalette(
     warningWash = Color(0xFFFBF1E1),
     danger = Color(0xFFB3261E),
     dangerWash = Color(0xFFFCE8E7)
+)
+
+val RoseBilanPalette = BilanPalette(
+    isDark = true,
+    canvas = Color(0xFF161015),
+    canvasDeep = Color(0xFF0E0A0E),
+    surface = Color(0xFF211720),
+    surfaceCard = Color(0xFF291D27),
+    surfaceRaised = Color(0xFF322330),
+    surfaceGlass = Color(0xFF3F2C3C),
+    navSurface = Color(0xEE1D141C),
+    hairline = Color(0xFF3E2C3B),
+    hairlineSoft = Color(0xFF31222F),
+    hairlineStrong = Color(0xFF543C4F),
+    ink = Color(0xFFFDF2F6),
+    inkBright = Color(0xFFFFFFFF),
+    inkSoft = Color(0xFFD8BFC9),
+    inkMuted = Color(0xFFAE909D),
+    inkDim = Color(0xFF816773),
+    primaryPill = Color(0xFFFCE8EF),
+    onPrimaryPill = Color(0xFF1B1119),
+    auraPink = Color(0xFFF472B6),
+    auraOrange = Color(0xFFFB923C),
+    auraGold = Color(0xFFF8C682),
+    accentPink = Color(0xFFFD429C),
+    pinkWash = Color(0xFF442035),
+    success = Color(0xFF4ADE80),
+    successWash = Color(0xFF163322),
+    warning = Color(0xFFFBBF24),
+    warningWash = Color(0xFF382813),
+    danger = Color(0xFFFF7A85),
+    dangerWash = Color(0xFF3F1C22)
 )
 
 val LocalBilanPalette = staticCompositionLocalOf { DarkBilanPalette }
@@ -249,12 +282,13 @@ fun BilanAppTheme(
     mode: AppThemeMode,
     content: @Composable () -> Unit
 ) {
-    val useDark = when (mode) {
-        AppThemeMode.DARK -> true
-        AppThemeMode.LIGHT -> false
-        AppThemeMode.SYSTEM -> isSystemInDarkTheme()
+    val palette = when (mode) {
+        AppThemeMode.DARK -> DarkBilanPalette
+        AppThemeMode.ROSE -> RoseBilanPalette
+        AppThemeMode.LIGHT -> LightBilanPalette
+        AppThemeMode.SYSTEM -> if (isSystemInDarkTheme()) DarkBilanPalette else LightBilanPalette
     }
-    val palette = if (useDark) DarkBilanPalette else LightBilanPalette
+    val useDark = palette.isDark
     val colorScheme = if (useDark) {
         darkColorScheme(
             primary = palette.primaryPill,
