@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.sp
 
 enum class AppThemeMode(val storageValue: String) {
     DARK("dark"),
+    ROSE("rose"),
     LIGHT("light"),
     SYSTEM("system");
 

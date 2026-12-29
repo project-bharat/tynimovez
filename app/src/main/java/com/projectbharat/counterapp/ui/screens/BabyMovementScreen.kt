@@ -144,6 +144,7 @@ fun BabyMovementScreen(
     detections: List<BabyDetection>,
     recentLogs: List<CounterLog>,
     onViewHistory: () -> Unit,
+    onOpenCareSection: (CareSection) -> Unit = {},
     historyDate: LocalDate,
     onPreviousDay: () -> Unit,
     onNextDay: () -> Unit,
