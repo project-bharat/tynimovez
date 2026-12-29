@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Privacy Policy — Bilan Pregnancy Tracker</title>
+  <meta name="description" content="Privacy Policy for Bilan Pregnancy Tracker (com.projectbharat.counterapp) — offline-first cycle, pregnancy, and baby care diary." />
+  <style>
+    :root {
+      color-scheme: dark light;
+      --bg: #101012;
+      --surface: #18181b;
+      --ink: #f5f3ef;
+      --muted: #a6a29a;
+      --line: #2a2a2f;
+      --rose: #e64468;
+      --amber: #ff7a33;
+      --green: #38c172;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #faf8f4;
+        --surface: #ffffff;
+        --ink: #171614;
+        --muted: #5c5851;
+        --line: #e5dfd5;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.65;
+      padding: 32px 18px 64px;
+    }
+    .wrap {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+    .hero {
+      padding: 28px;
+      border-radius: 24px;
+      background:
+        radial-gradient(420px 220px at 90% 10%, rgba(230, 68, 104, 0.28), transparent 70%),
+        radial-gradient(360px 200px at 72% 90%, rgba(255, 122, 51, 0.20), transparent 70%),
+        var(--surface);
+      border: 1px solid var(--line);
+      margin-bottom: 24px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--green);
+      background: rgba(56, 193, 114, 0.14);
+      margin-bottom: 12px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 2rem;
+      line-height: 1.2;
+      font-family: Georgia, "Times New Roman", serif;
+    }
+    .meta { margin: 0; color: var(--muted); font-size: 0.92rem; }
+    section {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 22px 24px;
+      margin-bottom: 14px;
+    }
+    h2 {
+      margin: 0 0 10px;
+      font-size: 1.15rem;
+      color: var(--ink);
+    }
+    p, li { color: var(--muted); margin: 6px 0; }
+    strong { color: var(--ink); }
+    ul { padding-left: 20px; margin: 8px 0 0; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.88em;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(127, 127, 127, 0.14);
+      color: var(--ink);
+    }
+    a { color: var(--rose); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .warn {
+      border-color: rgba(255, 122, 51, 0.45);
+      background: rgba(255, 122, 51, 0.08);
+    }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-top: 28px;
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="hero">
+      <span class="badge">OFFLINE-FIRST · NO ADS · NO TRACKING</span>
+      <h1>Privacy Policy — Bilan Pregnancy Tracker</h1>
+      <p class="meta">Last updated: December 29, 2026 &nbsp;·&nbsp; App v2.0.0 &nbsp;·&nbsp; Package <code>com.projectbharat.counterapp</code> &nbsp;·&nbsp; Developer: Bharat Rasave</p>
+    </header>
+
+    <section>
+      <h2>1. Data Stored Locally on Your Device</h2>
+      <p>Bilan is a personal maternal and child care diary covering menstrual cycle &amp; TTC tracking, pregnancy care &amp; baby movement counting, and postpartum/baby care. All records remain inside app-private storage on your device by default:</p>
+      <ul>
+        <li><strong>Pregnancy movement logs &amp; sessions:</strong> Offline SQLite (Room) database containing counts, timestamps, strength, optional notes, and optional motion-sensor suggestions.</li>
+        <li><strong>Pregnancy Care Hub:</strong> Contraction timestamps, Indian MCP scan &amp; vaccine check-ins, daily supplement/hydration logs, and hospital bag checklist (<code>SharedPreferences</code>).</li>
+        <li><strong>Cycle &amp; TTC tracker:</strong> Last period date, cycle/period lengths, TTC mode preference, cycle history, flow intensity, and mood/symptom tags (<code>SharedPreferences</code>).</li>
+        <li><strong>Postpartum &amp; Baby Care:</strong> Optional baby name, date of birth, feeding timer/bottle logs, diaper counts, sleep timer state, UIP/IAP immunization check-ins, growth entries, milestones, and maternal recovery mood/energy notes (<code>SharedPreferences</code>).</li>
+        <li><strong>Preferences &amp; reminders:</strong> Language (English/Marathi), theme mode (Dark/Rose/Light/Auto), life stage, and local reminder times.</li>
+      </ul>
+      <p>Android automatic cloud backup and device-to-device extraction are <strong>disabled</strong> (<code>allowBackup="false"</code> and explicit <code>data_extraction_rules.xml</code>) so private health records are never copied unexpectedly.</p>
+    </section>
+
+    <section>
+      <h2>2. Microphone &amp; Offline AI Voice Counting</h2>
+      <ul>
+        <li>Microphone access (<code>RECORD_AUDIO</code>) and foreground service <code>BabyVoiceService</code> are <strong>optional</strong> and start only when you tap AI voice counting.</li>
+        <li>Audio is processed <strong>strictly in memory on your device</strong> via locally installed Sherpa-ONNX models.</li>
+        <li>Audio recordings are <strong>never saved, uploaded, transmitted, or shared</strong> with any server or third party.</li>
+        <li>Internet access is used only to download offline speech models (with a user-visible data-sync notification), optional Pro Google Drive sync, and Google Play Billing.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>3. Optional Backups, Exports &amp; Google Drive Sync</h2>
+      <ul>
+        <li><strong>Manual backups / CSV / PDF reports:</strong> Created locally and saved or shared solely where you choose through Android’s system file picker or share sheet.</li>
+        <li><strong>Pro Google Drive sync (optional):</strong> If you subscribe to Pro (<code>tynimovez_pro</code>), connect your Google account, and turn on sync, snapshots are stored inside your own Google account’s hidden app-specific Drive folder (<code>drive.appdata</code>). Bilan operates no backend server that reads, stores, or sells your data.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>4. Subscriptions &amp; Payments</h2>
+      <p>Optional Pro features are billed solely through <strong>Google Play Billing</strong> (SKU <code>tynimovez_pro</code>). Payment credentials are never seen or stored by Bilan.</p>
+    </section>
+
+    <section>
+      <h2>5. Data Sharing, Retention &amp; Deletion</h2>
+      <ul>
+        <li>Bilan contains <strong>no third-party advertising SDKs, analytics trackers, or data brokers</strong>. No personal or health data is sold or shared.</li>
+        <li><strong>Delete local data:</strong> Remove entries in the app, clear app storage in Android Settings, or uninstall Bilan to erase all local data permanently.</li>
+        <li><strong>Delete Google Drive app data:</strong> Disconnect inside <strong>Studio → Backup &amp; sync</strong> and revoke/remove app data anytime via <a href="https://myaccount.google.com/permissions" rel="noopener noreferrer">Google Account Permissions</a>.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>6. Intended Audience</h2>
+      <p>Bilan is intended for <strong>adults</strong> (mothers, parents, and caregivers) keeping personal cycle, pregnancy, and infant-care diaries. It is not directed at children under 13 and does not create child accounts.</p>
+    </section>
+
+    <section class="warn">
+      <h2>7. Medical Disclaimer</h2>
+      <p>Bilan is a <strong>personal wellness diary</strong>, not a medical device, fetal monitor, or diagnostic tool. Kick counts and the 5-1-1 contraction guide are reference aids only—contact your maternity-care professional immediately if movements decrease or change, or if urgent symptoms occur. Indian UIP/IAP immunization schedules and wake windows are reference checklists only; confirm exact dates and doses with your pediatrician. Postpartum mood check-ins are private self-reflection prompts, not a diagnosis.</p>
+    </section>
+
+    <section>
+      <h2>8. Contact</h2>
+      <p>For privacy questions or support, reach out through the Google Play store listing or <a href="https://github.com/project-bharat/tynimovez" rel="noopener noreferrer">github.com/project-bharat/tynimovez</a>.</p>
+    </section>
+
+    <footer>Bilan Pregnancy Tracker · Private by design · Developed by Bharat Rasave</footer>
+  </main>
+</body>
+</html>
