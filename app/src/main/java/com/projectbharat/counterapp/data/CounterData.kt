@@ -277,20 +277,20 @@ interface CounterDao {
     @Query("UPDATE baby_sessions SET movementCount=movementCount+1, timeToTenMs=CASE WHEN movementCount=9 AND timeToTenMs IS NULL THEN :durationMs ELSE timeToTenMs END, firstHourCount=CASE WHEN :durationMs<=3600000 THEN firstHourCount+1 ELSE firstHourCount END WHERE id=:sessionId")
     suspend fun incrementBabySession(sessionId: Long, durationMs: Long)
 
-    @Query("UPDATE baby_sessions SET endedAt=:endedAt, strength=:strength WHERE id=:sessionId")
-    suspend fun finishBabySession(sessionId: Long, endedAt: Long, strength: String?)
+    @Query("UPDATE baby_sessions SET endedAt=:endedAt, strength=:strength, note=:note WHERE id=:sessionId")
+    suspend fun finishBabySession(sessionId: Long, endedAt: Long, strength: String?, note: String? = null)
 
-    @Query("UPDATE baby_sessions SET date=:date, startedAt=:startedAt, endedAt=:endedAt, movementCount=:movementCount, timeToTenMs=:timeToTenMs WHERE id=:id")
-    suspend fun updateBabySessionFields(id: Long, date: String, startedAt: Long, endedAt: Long?, movementCount: Int, timeToTenMs: Long?)
+    @Query("UPDATE baby_sessions SET date=:date, startedAt=:startedAt, endedAt=:endedAt, movementCount=:movementCount, timeToTenMs=:timeToTenMs, dayPeriod=:dayPeriod, strength=:strength, note=:note WHERE id=:id")
+    suspend fun updateBabySessionFields(id: Long, date: String, startedAt: Long, endedAt: Long?, movementCount: Int, timeToTenMs: Long?, dayPeriod: String, strength: String?, note: String?)
 
     @Query("DELETE FROM counter_logs WHERE sessionId=:sessionId")
     suspend fun deleteBabySessionLogs(sessionId: Long)
 
     @Transaction
     suspend fun editBabySessionAndLog(session: BabySession) {
-        updateBabySessionFields(session.id, session.date, session.startedAt, session.endedAt, session.movementCount, session.timeToTenMs)
+        updateBabySessionFields(session.id, session.date, session.startedAt, session.endedAt, session.movementCount, session.timeToTenMs, session.dayPeriod, session.strength, session.note)
         deleteBabySessionLogs(session.id)
-        if (session.movementCount > 0) addLog(CounterLog(date=session.date, timestamp=session.startedAt, categoryId=session.categoryId, count=session.movementCount, strength=session.strength, sessionId=session.id))
+        if (session.movementCount > 0) addLog(CounterLog(date=session.date, timestamp=session.startedAt, categoryId=session.categoryId, count=session.movementCount, strength=session.strength, note=session.note, sessionId=session.id))
     }
 
     @Query("UPDATE baby_sessions SET endedAt=NULL, strength=NULL WHERE id=:sessionId AND endedAt IS NOT NULL")

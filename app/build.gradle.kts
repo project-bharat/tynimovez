@@ -4,15 +4,48 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
 }
+
+val releaseKeystorePath = System.getenv("BILAN_KEYSTORE_PATH")
+val releaseKeystorePassword = System.getenv("BILAN_KEYSTORE_PASSWORD")
+val releaseKeyAlias = System.getenv("BILAN_KEY_ALIAS")
+val releaseKeyPassword = System.getenv("BILAN_KEY_PASSWORD")
+val hasReleaseSigning = !releaseKeystorePath.isNullOrBlank() &&
+    !releaseKeystorePassword.isNullOrBlank() &&
+    !releaseKeyAlias.isNullOrBlank() &&
+    !releaseKeyPassword.isNullOrBlank()
+
 android {
     namespace = "com.projectbharat.counterapp"
     compileSdk = 35
     defaultConfig {
         applicationId = "com.projectbharat.counterapp"
         minSdk = 24
-        targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        targetSdk = 35
+        versionCode = 2
+        versionName = "1.1.0"
+    }
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseKeystorePath!!)
+                storePassword = releaseKeystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -20,7 +53,15 @@ android {
         isCoreLibraryDesugaringEnabled = true
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+    lint {
+        htmlReport = true
+        xmlReport = true
+        checkReleaseBuilds = false
+    }
 
     // Sherpa-ONNX bundles desktop runtime payloads inside its dependency.
     // Android already receives its native libraries from lib/<abi>; exclude

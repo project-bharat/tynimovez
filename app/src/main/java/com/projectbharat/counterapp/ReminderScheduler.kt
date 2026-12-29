@@ -128,7 +128,7 @@ object DailyReminderScheduler {
         val title = if (languageEnglish) item.titleEn else item.titleMr
         val body = if (languageEnglish) "A gentle reminder for your daily routine." else "तुमच्या दैनंदिन नोंदीसाठी एक छोटी आठवण."
         val notification = NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_popup_reminder)
+            .setSmallIcon(R.drawable.ic_stat_bilan)
             .setContentTitle(title)
             .setContentText(body)
             .setContentIntent(open)

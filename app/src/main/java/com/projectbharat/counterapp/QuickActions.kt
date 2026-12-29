@@ -97,8 +97,8 @@ object QuickActionsNotification {
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_menu_today)
-            .setContentTitle("Tynimovez Pregnancy Tracker")
+            .setSmallIcon(R.drawable.ic_stat_bilan)
+            .setContentTitle("Bilan Pregnancy Tracker")
             .setContentText("Quick start · Baby movement session")
             .setContentIntent(open)
             .setAutoCancel(false)
@@ -152,7 +152,7 @@ object BabySessionNotification {
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_menu_my_calendar)
+            .setSmallIcon(R.drawable.ic_stat_bilan)
             .setContentTitle(if (english) "Baby movement session" else "बाळाच्या हालचालींचे सत्र")
             .setContentText((if (english) "Movements: " else "हालचाली: ") + count + (if (english) " · Active" else " · सुरू"))
             .setContentIntent(open)
@@ -245,10 +245,14 @@ class CounterHomeWidget : android.appwidget.AppWidgetProvider() {
                 val todayLabel = date.format(DateTimeFormatter.ofPattern("EEE, dd MMM"))
                 val baby = categories.firstOrNull { it.kind == "BABY" }
                 val babyCount = baby?.let { dao.countNow(it.id, today) } ?: 0
+                val english = context.getSharedPreferences("app_preferences", Context.MODE_PRIVATE)
+                    .getBoolean("english_language", false)
+                val ctaLabel = if (english) "Start session" else "सत्र सुरू करा"
                 ids.forEach { id ->
                     val views = RemoteViews(context.packageName, R.layout.counter_widget)
                     views.setTextViewText(R.id.widget_date, todayLabel)
-                    views.setTextViewText(R.id.widget_baby_action, "👶  BABY\n$babyCount moves\n＋ Session")
+                    views.setTextViewText(R.id.widget_count, babyCount.toString())
+                    views.setTextViewText(R.id.widget_baby_action, ctaLabel)
                     views.setOnClickPendingIntent(R.id.widget_baby_action, CounterQuickActions.activityPending(context, "BABY", 8101))
                     manager.updateAppWidget(id, views)
                 }

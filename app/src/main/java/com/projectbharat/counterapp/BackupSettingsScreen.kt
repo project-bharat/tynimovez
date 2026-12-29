@@ -8,18 +8,26 @@ import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,16 +47,24 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.core.backup.PlaySubscriptionChecker
 import com.app.core.backup.backupResult
 import com.projectbharat.counterapp.data.CounterBackupManager
+import com.projectbharat.counterapp.ui.components.ScreenScaffoldHeader
+import com.projectbharat.counterapp.ui.components.SunoCard
+import com.projectbharat.counterapp.ui.components.SunoGhostPillButton
+import com.projectbharat.counterapp.ui.components.SunoPillButton
+import com.projectbharat.counterapp.ui.components.SunoSecondaryPillButton
+import com.projectbharat.counterapp.ui.components.SunoStatusBadge
+import com.projectbharat.counterapp.ui.theme.BilanTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Date
 
 @Composable
-fun BackupAndSyncScreen(english: Boolean) {
+fun BackupAndSyncScreen(english: Boolean, onBack: (() -> Unit)? = null) {
     val context = LocalContext.current
     val activity = context as Activity
     val app = activity.application as CounterApplication
+    val palette = BilanTheme.palette
     val scope = rememberCoroutineScope()
     val drive = app.driveSync
     val state by drive.state.collectAsStateWithLifecycle()
@@ -69,7 +85,8 @@ fun BackupAndSyncScreen(english: Boolean) {
             try {
                 backupResult { block() }.fold(
                     onSuccess = { message = success },
-                    onFailure = { message = it.message ?: label("Backup operation failed.", "बॅकअप प्रक्रिया अयशस्वी झाली.") })
+                    onFailure = { message = it.message ?: label("Backup operation failed.", "बॅकअप प्रक्रिया अयशस्वी झाली.") }
+                )
             } finally {
                 busy = false
             }
@@ -101,59 +118,193 @@ fun BackupAndSyncScreen(english: Boolean) {
         } else message = label("Google Drive access was cancelled.", "Google Drive प्रवेश रद्द केला.")
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(label("Backup & sync", "बॅकअप आणि सिंक"), style = MaterialTheme.typography.headlineSmall)
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(label("Device backup · Free", "उपकरण बॅकअप · मोफत"), style = MaterialTheme.typography.titleMedium)
-                Text(label("Save a copy of your counter records. Backup files can contain sensitive information.",
-                    "मोजणीच्या नोंदींची प्रत जतन करा. बॅकअप फाइलमध्ये संवेदनशील माहिती असू शकते."))
-                Button(onClick = { export.launch(app.files.defaultFileName()) }, enabled = !busy) {
-                    Text(label("Export backup file", "बॅकअप फाइल निर्यात करा"))
-                }
-                OutlinedButton(onClick = { import.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
-                    enabled = !busy) { Text(label("Restore from file", "फाइलमधून पुनर्संचयित करा")) }
-                TextButton(onClick = { csv.launch("tynimovez-history.csv") }, enabled = !busy) { Text(label("Export CSV", "CSV निर्यात करा")) }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(bottom = 108.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        ScreenScaffoldHeader(
+            title = label("Backup & sync", "बॅकअप व सिंक"),
+            subtitle = label(
+                "Keep your movement diary safe on device or Google Drive",
+                "मोजणीच्या नोंदी फोनवर किंवा Google Drive वर सुरक्षित ठेवा"
+            ),
+            onBack = onBack
+        )
+
+        // Free tier card
+        SunoCard(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            contentPadding = PaddingValues(20.dp)
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(label("Device backup", "उपकरण बॅकअप"), color = palette.ink, style = MaterialTheme.typography.headlineMedium)
+                SunoStatusBadge(
+                    text = label("FREE", "मोफत"),
+                    color = palette.success,
+                    backgroundColor = palette.successWash
+                )
             }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                label(
+                    "Save a private copy of your records as JSON or export a spreadsheet-friendly CSV. Backup files can contain personal information.",
+                    "मोजणीच्या नोंदींची JSON किंवा CSV प्रत जतन करा. बॅकअप फाइलमध्ये वैयक्तिक माहिती असू शकते."
+                ),
+                color = palette.inkMuted,
+                style = MaterialTheme.typography.bodySmall
+            )
+            Spacer(Modifier.height(16.dp))
+            SunoSecondaryPillButton(
+                text = label("Export backup file", "बॅकअप फाइल निर्यात करा"),
+                icon = Icons.Default.Download,
+                enabled = !busy,
+                onClick = { export.launch(app.files.defaultFileName()) },
+                modifier = Modifier.fillMaxWidth(),
+                height = 46.dp
+            )
+            Spacer(Modifier.height(8.dp))
+            SunoGhostPillButton(
+                text = label("Restore from file", "फाइलमधून पुनर्संचयित करा"),
+                icon = Icons.Default.Restore,
+                enabled = !busy,
+                onClick = { import.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
+                modifier = Modifier.fillMaxWidth(),
+                height = 44.dp
+            )
+            Spacer(Modifier.height(8.dp))
+            SunoGhostPillButton(
+                text = label("Export CSV", "CSV निर्यात करा"),
+                icon = Icons.Default.FileDownload,
+                enabled = !busy,
+                onClick = { csv.launch("bilan-history.csv") },
+                modifier = Modifier.fillMaxWidth(),
+                height = 44.dp
+            )
         }
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(label("Google Drive backup · Pro", "Google Drive बॅकअप · प्रो"), style = MaterialTheme.typography.titleMedium)
-                if (!pro) {
-                    Text(label("Automatically save backups to your Google account’s private app folder.",
-                        "तुमच्या Google खात्यातील अॅपच्या खाजगी फोल्डरमध्ये बॅकअप आपोआप जतन करा."))
-                    if (state.email != null) TextButton(onClick = { run { drive.disconnect() } }, enabled = !busy) {
-                        Text(label("Disconnect Google Drive", "Google Drive डिस्कनेक्ट करा"))
+
+        // Featured Suno-style Pro card with subtle pink hairline stroke
+        SunoCard(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            containerColor = palette.surfaceCard,
+            borderColor = palette.auraPink.copy(alpha = 0.65f),
+            contentPadding = PaddingValues(20.dp)
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(label("Google Drive", "Google Drive"), color = palette.ink, style = MaterialTheme.typography.headlineMedium)
+                SunoStatusBadge(
+                    text = if (pro) label("ACTIVE PRO", "सक्रिय प्रो") else label("BILAN PRO", "प्रो"),
+                    color = palette.auraPink,
+                    backgroundColor = palette.pinkWash
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            if (!pro) {
+                Text(
+                    label(
+                        "Automatically back up snapshots to your Google account’s private app folder every 12 hours.",
+                        "तुमच्या Google खात्यातील अॅपच्या खाजगी फोल्डरमध्ये दर १२ तासांनी बॅकअप आपोआप जतन करा."
+                    ),
+                    color = palette.inkMuted,
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Spacer(Modifier.height(16.dp))
+                SunoPillButton(
+                    text = label("Upgrade to Bilan Pro", "Bilan प्रो घ्या"),
+                    icon = Icons.Default.CloudUpload,
+                    onClick = { paywall = true },
+                    modifier = Modifier.fillMaxWidth(),
+                    height = 48.dp
+                )
+                Spacer(Modifier.height(8.dp))
+                SunoGhostPillButton(
+                    text = label("Check subscription", "सदस्यता तपासा"),
+                    enabled = !busy,
+                    onClick = {
+                        run {
+                            check(app.subscription.refresh()) {
+                                label("No active Pro subscription found.", "सक्रिय प्रो सदस्यता सापडली नाही.")
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    height = 42.dp
+                )
+                if (state.email != null) {
+                    TextButton(onClick = { run { drive.disconnect() } }, enabled = !busy) {
+                        Text(label("Disconnect Google Drive", "Google Drive डिस्कनेक्ट करा"), color = palette.inkMuted)
                     }
-                    Button(onClick = { paywall = true }) { Text(label("Upgrade to Pro", "प्रो घ्या")) }
-                    TextButton(onClick = { run { check(app.subscription.refresh()) { label("No active Pro subscription found.", "सक्रिय प्रो सदस्यता सापडली नाही.") } } },
-                        enabled = !busy) { Text(label("Check subscription", "सदस्यता तपासा")) }
-                } else {
-                    val email = state.email
-                    if (email != null) {
-                        Text(email)
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically) {
-                            Text(label("Auto-sync", "स्वयंचलित सिंक"))
-                            Switch(checked = state.automatic, onCheckedChange = { enabled -> run { drive.setAutomatic(enabled) } },
-                                enabled = !busy && !state.syncing)
-                        }
-                        val synced = state.lastSynced?.let {
-                            val date = Date(it)
-                            DateFormat.getDateFormat(context).format(date) + " " + DateFormat.getTimeFormat(context).format(date)
-                        } ?: label("Never", "अद्याप नाही")
-                        Text(label("Last synced: $synced", "शेवटचे सिंक: $synced"))
-                        Button(onClick = { message = null; drive.triggerManualDriveSync() }, enabled = !busy && !state.syncing) {
-                            Text(label("Sync now", "आता सिंक करा"))
-                        }
-                        OutlinedButton(onClick = { restoreCloud = true }, enabled = !busy && !state.syncing) {
-                            Text(label("Restore from cloud", "क्लाउडमधून पुनर्संचयित करा"))
-                        }
-                        TextButton(onClick = { run { drive.disconnect() } }, enabled = !busy) { Text(label("Disconnect", "खाते डिस्कनेक्ट करा")) }
+                }
+            } else {
+                val email = state.email
+                if (email != null) {
+                    Text(email, color = palette.inkSoft, style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.height(10.dp))
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(label("Auto-sync (12h)", "स्वयंचलित सिंक"), color = palette.ink, style = MaterialTheme.typography.bodyMedium)
+                        Switch(
+                            checked = state.automatic,
+                            onCheckedChange = { enabled -> run { drive.setAutomatic(enabled) } },
+                            enabled = !busy && !state.syncing,
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = palette.onPrimaryPill,
+                                checkedTrackColor = palette.auraPink
+                            )
+                        )
                     }
-                    if (email == null || state.message != null) {
-                        OutlinedButton(onClick = {
+                    val synced = state.lastSynced?.let {
+                        val date = Date(it)
+                        DateFormat.getDateFormat(context).format(date) + " " + DateFormat.getTimeFormat(context).format(date)
+                    } ?: label("Never", "अद्याप नाही")
+                    Text(
+                        label("Last synced: $synced", "शेवटचे सिंक: $synced"),
+                        color = palette.inkMuted,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(top = 4.dp, bottom = 14.dp)
+                    )
+                    SunoPillButton(
+                        text = label("Sync now", "आता सिंक करा"),
+                        icon = Icons.Default.Sync,
+                        enabled = !busy && !state.syncing,
+                        onClick = { message = null; drive.triggerManualDriveSync() },
+                        modifier = Modifier.fillMaxWidth(),
+                        height = 46.dp
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    SunoGhostPillButton(
+                        text = label("Restore from cloud", "क्लाउडमधून पुनर्संचयित करा"),
+                        icon = Icons.Default.Restore,
+                        enabled = !busy && !state.syncing,
+                        onClick = { restoreCloud = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        height = 44.dp
+                    )
+                    TextButton(onClick = { run { drive.disconnect() } }, enabled = !busy) {
+                        Text(label("Disconnect", "खाते डिस्कनेक्ट करा"), color = palette.inkMuted)
+                    }
+                }
+                if (email == null || state.message != null) {
+                    Spacer(Modifier.height(6.dp))
+                    SunoPillButton(
+                        text = if (email == null) label("Connect Google account", "Google खाते जोडा") else label("Reconnect", "पुन्हा जोडा"),
+                        enabled = !busy && !state.syncing,
+                        onClick = {
                             run {
                                 val selected = email ?: drive.authorization.selectAccount(activity, context.getString(R.string.default_web_client_id))
                                 val grant = drive.authorization.authorize(selected)
@@ -164,36 +315,67 @@ fun BackupAndSyncScreen(english: Boolean) {
                                     drive.link(selected)
                                 }
                             }
-                        }, enabled = !busy && !state.syncing) {
-                            Text(if (email == null) label("Connect Google account", "Google खाते जोडा") else label("Reconnect", "पुन्हा जोडा"))
-                        }
-                    }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        height = 46.dp
+                    )
                 }
-                if (state.syncing) Text(label("Syncing…", "सिंक होत आहे…"))
-                if (pro) state.message?.let { Text(it) }
+            }
+            if (state.syncing) {
+                Text(
+                    label("Syncing…", "सिंक होत आहे…"),
+                    color = palette.auraOrange,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
+            if (pro) state.message?.let {
+                Text(it, color = palette.inkMuted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
             }
         }
-        message?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+
+        message?.let {
+            SunoCard(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                contentPadding = PaddingValues(14.dp)
+            ) {
+                Text(it, color = palette.ink, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
     }
 
-    if (restoreUri != null || restoreCloud) AlertDialog(
-        onDismissRequest = { restoreUri = null; restoreCloud = false },
-        title = { Text(label("Replace counter records?", "मोजणीच्या नोंदी बदलाव्यात?")) },
-        text = { Text(label("Restoring replaces the counter records on this device with the selected backup.",
-            "पुनर्संचयित केल्यावर या उपकरणावरील मोजणीच्या नोंदी निवडलेल्या बॅकअपने बदलल्या जातील.")) },
-        confirmButton = {
-            TextButton(onClick = {
-                val uri = restoreUri
-                restoreUri = null
-                restoreCloud = false
-                run(label("Backup restored.", "बॅकअप पुनर्संचयित झाला.")) {
-                    if (uri != null) app.files.restore(uri).getOrThrow() else drive.restoreFromCloud().getOrThrow()
+    if (restoreUri != null || restoreCloud) {
+        AlertDialog(
+            onDismissRequest = { restoreUri = null; restoreCloud = false },
+            containerColor = palette.surface,
+            title = { Text(label("Replace records?", "नोंदी बदलाव्यात?"), color = palette.ink) },
+            text = {
+                Text(
+                    label(
+                        "Restoring replaces the movement records on this device with the selected backup.",
+                        "पुनर्संचयित केल्यावर या फोनवरील नोंदी निवडलेल्या बॅकअपने बदलल्या जातील."
+                    ),
+                    color = palette.inkSoft
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val uri = restoreUri
+                    restoreUri = null
+                    restoreCloud = false
+                    run(label("Backup restored.", "बॅकअप पुनर्संचयित झाला.")) {
+                        if (uri != null) app.files.restore(uri).getOrThrow() else drive.restoreFromCloud().getOrThrow()
+                    }
+                }) { Text(label("Restore", "पुनर्संचयित करा"), color = palette.auraPink) }
+            },
+            dismissButton = {
+                TextButton(onClick = { restoreUri = null; restoreCloud = false }) {
+                    Text(label("Cancel", "रद्द करा"), color = palette.inkMuted)
                 }
-            }) { Text(label("Restore", "पुनर्संचयित करा")) }
-        },
-        dismissButton = {
-            TextButton(onClick = { restoreUri = null; restoreCloud = false }) { Text(label("Cancel", "रद्द करा")) }
-        })
+            }
+        )
+    }
 
     if (paywall) {
         var offer by remember { mutableStateOf<PlaySubscriptionChecker.Offer?>(null) }
@@ -202,20 +384,35 @@ fun BackupAndSyncScreen(english: Boolean) {
             backupResult { app.subscription.offer() }.onSuccess { offer = it }.onFailure { failed = true }
         }
         LaunchedEffect(pro) { if (pro) paywall = false }
-        AlertDialog(onDismissRequest = { paywall = false },
-            title = { Text("Tynimovez Pro") },
-            text = { Text(when {
-                failed -> label("The subscription is unavailable in Google Play.", "Google Play वर सदस्यता उपलब्ध नाही.")
-                offer == null -> label("Checking Google Play…", "Google Play तपासत आहे…")
-                else -> label("Get automatic Google Drive backup.", "स्वयंचलित Google Drive बॅकअप मिळवा.")
-            }) },
+        AlertDialog(
+            onDismissRequest = { paywall = false },
+            containerColor = palette.surface,
+            title = { Text("Bilan Pro", color = palette.ink, style = MaterialTheme.typography.headlineMedium) },
+            text = {
+                Text(
+                    when {
+                        failed -> label("The subscription is unavailable in Google Play.", "Google Play वर सदस्यता उपलब्ध नाही.")
+                        offer == null -> label("Checking Google Play…", "Google Play तपासत आहे…")
+                        else -> label("Get automatic private Google Drive backups every 12 hours.", "दर १२ तासांनी स्वयंचलित Google Drive बॅकअप मिळवा.")
+                    },
+                    color = palette.inkSoft
+                )
+            },
             confirmButton = {
                 offer?.let { plan ->
-                    Button(onClick = { run { app.subscription.purchase(activity, plan) } }, enabled = !busy) {
-                        Text(label("Subscribe · ${plan.price}", "सदस्यता · ${plan.price}"))
-                    }
+                    SunoPillButton(
+                        text = label("Subscribe · ${plan.price}", "सदस्यता · ${plan.price}"),
+                        enabled = !busy,
+                        onClick = { run { app.subscription.purchase(activity, plan) } },
+                        height = 42.dp
+                    )
                 }
             },
-            dismissButton = { TextButton(onClick = { paywall = false }) { Text(label("Close", "बंद करा")) } })
+            dismissButton = {
+                TextButton(onClick = { paywall = false }) {
+                    Text(label("Close", "बंद करा"), color = palette.inkMuted)
+                }
+            }
+        )
     }
 }

@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:padding="12dp"
+    android:padding="14dp"
     android:background="@drawable/counter_widget_background">
     <LinearLayout
         android:layout_width="match_parent"
@@ -11,44 +11,54 @@
         android:orientation="horizontal"
         android:gravity="center_vertical">
         <ImageView
-            android:layout_width="28dp"
-            android:layout_height="28dp"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
             android:src="@drawable/widget_symbol_light"
-            android:contentDescription="Tynimovez Pregnancy Tracker symbol" />
+            android:contentDescription="@string/app_name" />
         <TextView
             android:id="@+id/widget_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:text="bilan"
+            android:textColor="#F7F4EF"
+            android:fontFamily="serif"
+            android:textSize="17sp" />
+        <TextView
+            android:id="@+id/widget_date"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:text="BILAN · BABY MOVEMENT"
-            android:textColor="#F3EEE3"
-            android:textStyle="bold"
-            android:textSize="13sp" />
+            android:text="Today"
+            android:textColor="#A3A3A3"
+            android:textSize="11sp" />
     </LinearLayout>
-    <TextView
-        android:id="@+id/widget_date"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:text="Today"
-        android:textColor="#E7E0D2"
-        android:textSize="10sp" />
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:gravity="center"
-        android:layout_marginTop="10dp">
+        android:gravity="center_vertical"
+        android:layout_marginTop="12dp">
+        <TextView
+            android:id="@+id/widget_count"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="0"
+            android:textColor="#F7F4EF"
+            android:fontFamily="serif"
+            android:textSize="32sp" />
         <TextView
             android:id="@+id/widget_baby_action"
-            android:layout_width="0dp"
-            android:layout_height="76dp"
-            android:layout_weight="1"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:paddingStart="18dp"
+            android:paddingEnd="18dp"
             android:gravity="center"
             android:background="@drawable/counter_widget_tile"
-            android:text="👶  BABY&#10;0 moves&#10;＋ Session"
-            android:textColor="#F3EEE3"
-            android:textSize="10sp"
+            android:text="Start session"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp"
             android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>
